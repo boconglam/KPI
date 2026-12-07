@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trợ lý AI Đánh giá & Phân loại Nhóm Công việc KPI</title>
+    <!-- Favicon SVG kết hợp biểu tượng cài đặt (bánh răng) + đánh giá KPI + AI -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg transform='translate(28,34)' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-3.5-17.5h7l1.2 4.1a14 14 0 0 1 3.7 1.5l3.7-2 5 5-2 3.7a14 14 0 0 1 1.5 3.7l4.1 1.2v7l-4.1 1.2a14 14 0 0 1-1.5 3.7l2 3.7-5 5-3.7-2a14 14 0 0 1-3.7 1.5l-1.2 4.1h-7l-1.2-4.1a14 14 0 0 1-3.7-1.5l-3.7 2-5-5 2-3.7a14 14 0 0 1-1.5-3.7l-4.1-1.2v-7l4.1-1.2a14 14 0 0 1 1.5-3.7l-2-3.7 5-5 3.7 2a14 14 0 0 1 3.7-1.5z'/%3E%3Ccircle cx='0' cy='0' r='7.5' fill='%23ffffff' fill-opacity='0.14'/%3E%3Cpath d='M-3.2 0.2l2.3 2.4 4.5-4.8' stroke='%23fde047' stroke-width='2.8'/%3E%3C/g%3E%3Cpath d='M48 9l1.8 5.2L55 16l-5.2 1.8L48 23l-1.8-5.2L41 16l5.2-1.8z' fill='%23fde047'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (xlsx) để đọc và xuất file Excel giữ nguyên cấu trúc -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- pdfMake để xuất báo cáo PDF dạng bảng biểu hỗ trợ tiếng Việt UTF-8 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        /* Thanh cuộn tinh tế */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Container Toast Notifications (thay thế alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Layout chính -->
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Overlay cho Sidebar trên Mobile -->
+        <div id="sidebar-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden backdrop-blur-xs"></div>
+
+        <!-- SIDEBAR BÊN TRÁI -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-80 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-xl lg:shadow-none">
+            <!-- Logo / Brand -->
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-blue-700 to-blue-600 text-white">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center backdrop-blur-sm border border-white/20 shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <g transform="translate(28,34)" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M-3.5-17.5h7l1.2 4.1a14 14 0 0 1 3.7 1.5l3.7-2 5 5-2 3.7a14 14 0 0 1 1.5 3.7l4.1 1.2v7l-4.1 1.2a14 14 0 0 1-1.5 3.7l2 3.7-5 5-3.7-2a14 14 0 0 1-3.7 1.5l-1.2 4.1h-7l-1.2-4.1a14 14 0 0 1-3.7-1.5l-3.7 2-5-5 2-3.7a14 14 0 0 1-1.5-3.7l-4.1-1.2v-7l4.1-1.2a14 14 0 0 1 1.5-3.7l-2-3.7 5-5 3.7 2a14 14 0 0 1 3.7-1.5z"/>
+                                <circle cx="0" cy="0" r="7.5" fill="#ffffff" fill-opacity="0.16"/>
+                                <path d="M-3.2 0.2l2.3 2.4 4.5-4.8" stroke="#fde047" stroke-width="3.2"/>
+                            </g>
+                            <path d="M48 9l1.8 5.2L55 16l-5.2 1.8L48 23l-1.8-5.2L41 16l5.2-1.8z" fill="#fde047"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-sm leading-tight">Trợ lý AI KPI</h1>
+                        <p class="text-[11px] text-blue-100">Phân loại Nhóm công việc</p>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg hover:bg-white/10">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Khu vực Kéo-thả / Tải file Excel -->
+            <div class="p-3.5 border-b border-slate-200 bg-slate-50/70">
+                <div id="drop-zone" class="border-2 border-dashed border-blue-300 hover:border-blue-500 bg-blue-50/50 hover:bg-blue-50 rounded-xl p-3.5 text-center cursor-pointer transition-all group">
+                    <input type="file" id="excel-input" accept=".xlsx,.xls" class="hidden" onchange="handleFileSelect(event)">
+                    <div class="flex flex-col items-center gap-1.5">
+                        <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                        </div>
+                        <p class="text-xs font-semibold text-blue-900">Tải lên file Excel KPI (.xlsx)</p>
+                        <p class="text-[11px] text-slate-500 leading-snug">Kéo thả hoặc nhấn chọn file <span class="font-medium text-slate-700">DANH_MUC_KPI...xlsx</span> để giữ nguyên cấu trúc gốc</p>
+                    </div>
+                </div>
+                <div id="file-info-bar" class="mt-2.5 flex items-center justify-between text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+                    <div class="flex items-center gap-1.5 truncate">
+                        <span id="mode-dot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                        <span id="current-filename" class="font-medium text-slate-700 truncate">THPT Huỳnh Tấn Phát (203 đầu việc)</span>
+                    </div>
+                    <button id="btn-reset-demo" onclick="resetSavedProgress()" class="text-[11px] text-blue-600 hover:underline shrink-0 ml-2 font-medium" title="Khôi phục dữ liệu gốc ban đầu">Làm mới</button>
+                </div>
+            </div>
+
+            <!-- Danh sách các Sheet -->
+            <div class="flex-1 overflow-y-auto p-3 space-y-4">
+                <!-- Nhóm 1: Sheet chưa hoàn thiện -->
+                <div>
+                    <div class="flex items-center justify-between px-1.5 mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            Chưa hoàn thiện
+                        </span>
+                        <span id="count-incomplete-sheets" class="text-[11px] font-semibold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div id="list-incomplete-sheets" class="space-y-1.5"></div>
+                </div>
+
+                <!-- Nhóm 2: Sheet đã hoàn thiện / Tham chiếu -->
+                <div>
+                    <div class="flex items-center justify-between px-1.5 mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            Đã hoàn thiện (Tham chiếu AI)
+                        </span>
+                        <span id="count-complete-sheets" class="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div id="list-complete-sheets" class="space-y-1.5"></div>
+                </div>
+            </div>
+
+            <!-- Footer Sidebar: Nút xem tiêu chí -->
+            <div class="p-3 border-t border-slate-200 bg-slate-50">
+                <button onclick="openCriteriaModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-slate-700 text-xs font-semibold transition-all shadow-xs">
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                    </svg>
+                    Xem & Sửa tiêu chí "nhóm công việc"
+                </button>
+            </div>
+        </aside>
+
+        <!-- KHU VỰC LÀM VIỆC CHÍNH -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+            <!-- Top Bar -->
+            <header class="bg-white border-b border-slate-200 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 id="active-sheet-title" class="text-base lg:text-lg font-bold text-slate-900 truncate">Sheet: TPCM</h2>
+                            <span id="active-sheet-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">Chưa hoàn thiện</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Các nút cấu hình AI & xuất file Excel / PDF -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="btn-api-settings" onclick="openApiKeyModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-blue-50 hover:border-blue-300 transition-all shadow-xs" title="Cấu hình Gemini API Key (cần thiết khi chạy trên GitHub Pages)">
+                        <span id="api-key-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                        <span id="api-key-btn-label" class="hidden sm:inline">API Key</span>
+                    </button>
+                    <button onclick="openPdfExportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-sm" title="Xuất báo cáo AI định dạng PDF theo dạng bảng biểu">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                        <span>Xuất báo cáo PDF</span>
+                    </button>
+                    <button onclick="exportReportExcel()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-xs" title="Xuất báo cáo tổng hợp kèm cột Lý do AI đánh giá">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        <span class="hidden sm:inline">Báo cáo Excel</span>
+                    </button>
+                    <button onclick="exportOriginalExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Xuất file Excel (.xlsx)
+                    </button>
+                </div>
+            </header>
+
+            <!-- Nội dung cuộn -->
+            <div class="flex-1 overflow-y-auto p-4 lg:p-6 space-y-4">
+
+                <!-- 1. Thẻ thống kê tổng quan -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+                        <p class="text-xs font-medium text-slate-500">Tổng đầu việc</p>
+                        <div class="mt-1 flex items-baseline justify-between">
+                            <span id="stat-total" class="text-2xl font-bold text-slate-900">0</span>
+                            <span class="text-[11px] text-slate-400">mục KPI</span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+                        <p class="text-xs font-medium text-slate-500">Đã hoàn thiện</p>
+                        <div class="mt-1 flex items-baseline justify-between">
+                            <span id="stat-done" class="text-2xl font-bold text-emerald-600">0</span>
+                            <span id="stat-percent" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">0%</span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+                        <p class="text-xs font-medium text-slate-500">Chưa đánh giá</p>
+                        <div class="mt-1 flex items-baseline justify-between">
+                            <span id="stat-missing" class="text-2xl font-bold text-amber-600">0</span>
+                            <span class="text-[11px] text-amber-600 font-medium">cần điền</span>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+                        <p class="text-xs font-medium text-slate-500 mb-1.5">Phân bố nhóm (N4–N1)</p>
+                        <div class="grid grid-cols-4 gap-1 text-center">
+                            <div class="rounded-lg bg-purple-50 border border-purple-100 py-1">
+                                <div class="text-[10px] font-bold text-purple-700">N4</div>
+                                <div id="stat-n4" class="text-xs font-bold text-purple-900">0</div>
+                            </div>
+                            <div class="rounded-lg bg-blue-50 border border-blue-100 py-1">
+                                <div class="text-[10px] font-bold text-blue-700">N3</div>
+                                <div id="stat-n3" class="text-xs font-bold text-blue-900">0</div>
+                            </div>
+                            <div class="rounded-lg bg-emerald-50 border border-emerald-100 py-1">
+                                <div class="text-[10px] font-bold text-emerald-700">N2</div>
+                                <div id="stat-n2" class="text-xs font-bold text-emerald-900">0</div>
+                            </div>
+                            <div class="rounded-lg bg-amber-50 border border-amber-100 py-1">
+                                <div class="text-[10px] font-bold text-amber-700">N1</div>
+                                <div id="stat-n1" class="text-xs font-bold text-amber-900">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Quy tắc / Ghi chú bổ sung cho AI (Có thể đóng mở) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <button onclick="toggleCustomRules()" class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 transition-colors">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                            <span class="text-xs font-semibold text-slate-800">Quy tắc / Ghi chú bổ sung cho AI</span>
+                            <span class="text-[11px] text-slate-400 hidden sm:inline">(Tùy chỉnh định hướng đánh giá riêng cho đơn vị)</span>
+                        </div>
+                        <svg id="rules-chevron" class="w-4 h-4 text-slate-400 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div id="custom-rules-panel" class="hidden px-4 pb-3.5 pt-1 border-t border-slate-100">
+                        <textarea id="custom-ai-rules" rows="2" class="w-full text-xs rounded-xl border border-slate-200 p-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 text-slate-700" placeholder="Ví dụ: Đối với cấp Trường THPT, công việc thông thường không có phạm vi toàn tỉnh nên rất ít khi là N4. Các công việc giảng dạy, chủ nhiệm, bồi dưỡng HSG thường thuộc N2 hoặc N3 tùy mức độ chuyên sâu; công việc lưu trữ, trực nhật, văn thư hành chính lặp lại thuộc N1..."></textarea>
+                    </div>
+                </div>
+
+                <!-- 3. Thanh tiến trình AI (Ẩn khi không chạy) -->
+                <div id="ai-progress-banner" class="hidden bg-blue-50 border border-blue-200 rounded-2xl p-4 fade-in">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2.5">
+                            <svg class="w-5 h-5 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <div>
+                                <p id="ai-progress-title" class="text-xs font-bold text-blue-900">AI đang phân tích dữ liệu...</p>
+                                <p id="ai-progress-detail" class="text-[11px] text-blue-700">Đang xử lý lô 1/1</p>
+                            </div>
+                        </div>
+                        <button onclick="stopAIProcess()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs transition-colors">
+                            Dừng lại
+                        </button>
+                    </div>
+                    <div class="w-full bg-blue-200/70 rounded-full h-2 overflow-hidden">
+                        <div id="ai-progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- 4. Thanh công cụ lọc & Chạy AI -->
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+                    <!-- Tìm kiếm & Bộ lọc -->
+                    <div class="flex flex-wrap items-center gap-2 flex-1">
+                        <div class="relative flex-1 min-w-[200px]">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" id="search-input" oninput="renderTaskTable()" placeholder="Tìm kiếm tên công việc, trục công việc..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500">
+                        </div>
+                        <select id="filter-status" onchange="renderTaskTable()" class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500">
+                            <option value="ALL">Tất cả trạng thái</option>
+                            <option value="MISSING">Chưa đánh giá</option>
+                            <option value="DONE">Đã đánh giá</option>
+                        </select>
+                        <select id="filter-group" onchange="renderTaskTable()" class="text-xs rounded-xl border border-slate-200 px-3 py-2 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500">
+                            <option value="ALL">Tất cả nhóm</option>
+                            <option value="N4">Nhóm N4 (200đ)</option>
+                            <option value="N3">Nhóm N3 (150đ)</option>
+                            <option value="N2">Nhóm N2 (120đ)</option>
+                            <option value="N1">Nhóm N1 (100đ)</option>
+                        </select>
+                    </div>
+
+                    <!-- Nút kích hoạt AI -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-run-sheet-ai" onclick="runAIForCurrentSheet()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            Chạy AI đánh giá sheet này
+                        </button>
+                        <button id="btn-run-all-ai" onclick="runAIForAllIncompleteSheets()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                            Chạy AI tất cả sheet thiếu
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5. Bảng danh sách công việc -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-3 w-12 text-center">TT</th>
+                                    <th class="py-3 px-3 min-w-[260px]">Tên sản phẩm / công việc</th>
+                                    <th class="py-3 px-3 min-w-[140px]">Trục công việc</th>
+                                    <th class="py-3 px-3 min-w-[190px]">Nhóm công việc (*)</th>
+                                    <th class="py-3 px-3 min-w-[240px]">Lý do AI phân tích</th>
+                                    <th class="py-3 px-3 w-16 text-center">AI</th>
+                                </tr>
+                            </thead>
+                            <tbody id="task-table-body" class="divide-y divide-slate-100 text-xs">
+                                <!-- Render bằng JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="empty-table-state" class="hidden py-12 text-center">
+                        <p class="text-sm font-medium text-slate-500">Không tìm thấy đầu việc nào phù hợp với bộ lọc hiện tại.</p>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL XEM & CHỈNH SỬA TIÊU CHÍ "NHÓM CÔNG VIỆC" -->
+    <div id="criteria-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Tiêu chí đánh giá từ sheet "nhóm công việc"</h3>
+                    <p class="text-xs text-slate-500">AI sẽ căn cứ trực tiếp vào bảng tiêu chí này để phân loại N1–N4</p>
+                </div>
+                <button onclick="closeCriteriaModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="criteria-modal-body" class="p-5 overflow-y-auto space-y-4">
+                <!-- Render bằng JS -->
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+                <button onclick="closeCriteriaModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">Đóng</button>
+                <button onclick="saveCriteriaFromModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TÙY CHỌN XUẤT BÁO CÁO PDF DẠNG BẢNG BIỂU -->
+    <div id="pdf-export-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Xuất báo cáo AI ra PDF</h3>
+                        <p class="text-[11px] text-slate-500">Định dạng bảng biểu A4 ngang, đầy đủ tiếng Việt</p>
+                    </div>
+                </div>
+                <button onclick="closePdfExportModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-3">
+                <div class="space-y-2">
+                    <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-rose-300 hover:bg-rose-50/30 cursor-pointer transition-all">
+                        <input type="radio" name="pdf-scope" value="CURRENT" checked class="mt-0.5 text-rose-600 focus:ring-rose-500">
+                        <div>
+                            <p class="text-xs font-bold text-slate-800">Chỉ sheet hiện tại (<span id="pdf-current-sheet-name">TPCM</span>)</p>
+                            <p class="text-[11px] text-slate-500">Xuất bảng thống kê và chi tiết các đầu việc của sheet đang xem.</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-rose-300 hover:bg-rose-50/30 cursor-pointer transition-all">
+                        <input type="radio" name="pdf-scope" value="ALL" class="mt-0.5 text-rose-600 focus:ring-rose-500">
+                        <div>
+                            <p class="text-xs font-bold text-slate-800">Toàn bộ các sheet trong danh mục</p>
+                            <p class="text-[11px] text-slate-500">Xuất báo cáo tổng hợp đầy đủ tất cả các sheet kèm bảng thống kê chung.</p>
+                        </div>
+                    </label>
+                </div>
+                <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                    <input type="checkbox" id="pdf-include-criteria" checked class="rounded text-rose-600 focus:ring-rose-500">
+                    <span class="text-xs text-slate-700 font-medium">Đính kèm bảng tiêu chí "Nhóm công việc" (N4–N1) ở đầu báo cáo</span>
+                </label>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+                <button onclick="closePdfExportModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">Hủy</button>
+                <button onclick="confirmExportReportPDF()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    Tải xuống PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CẤU HÌNH GEMINI API KEY (CHO GITHUB PAGES / WEB ĐỘC LẬP) -->
+    <div id="apikey-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Cài đặt Gemini API Key</h3>
+                        <p class="text-[11px] text-slate-500">Cần thiết khi chạy trên GitHub Pages hoặc máy tính cá nhân</p>
+                    </div>
+                </div>
+                <button onclick="closeApiKeyModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1.5">
+                    <p class="font-semibold">Hướng dẫn lấy API Key miễn phí từ Google AI Studio:</p>
+                    <ol class="list-decimal list-inside space-y-0.5 text-[11px] text-blue-800">
+                        <li>Truy cập <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold hover:text-blue-600">Google AI Studio (aistudio.google.com/app/apikey)</a> và đăng nhập Gmail.</li>
+                        <li>Nhấn <strong>Create API key</strong> để tạo khóa mới và sao chép.</li>
+                        <li>Dán khóa vào ô bên dưới rồi nhấn <strong>Lưu cấu hình</strong>.</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <label for="input-gemini-apikey" class="block text-xs font-semibold text-slate-700 mb-1.5">Gemini API Key</label>
+                    <div class="relative">
+                        <input type="password" id="input-gemini-apikey" placeholder="AIzaSy..." class="w-full pr-20 pl-3 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 font-mono">
+                        <button type="button" onclick="toggleApiKeyVisibility()" id="btn-toggle-key-vis" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100">Hiện</button>
+                    </div>
+                    <p class="mt-1.5 text-[11px] text-slate-500">Khóa chỉ được lưu cục bộ trên trình duyệt của bạn (<code>localStorage</code>), không gửi tới máy chủ trung gian nào.</p>
+                </div>
+
+                <div>
+                    <label for="select-gemini-model" class="block text-xs font-semibold text-slate-700 mb-1.5">Mô hình AI (Model)</label>
+                    <select id="select-gemini-model" class="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500">
+                        <option value="gemini-3-flash-preview">gemini-3-flash-preview (Mặc định - Nhanh & Chính xác)</option>
+                        <option value="gemini-2.5-flash">gemini-2.5-flash (Dự phòng ổn định)</option>
+                        <option value="gemini-2.0-flash">gemini-2.0-flash (Tương thích rộng)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                <button onclick="clearApiKeySettings()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors">Xóa khóa đã lưu</button>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeApiKeyModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">Đóng</button>
+                    <button onclick="saveApiKeySettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Lưu cấu hình</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. CẤU HÌNH & TRẠNG THÁI ỨNG DỤNG
+        // =========================================================================
+        const apiKey = ""; // Canvas tự động cung cấp API key khi chạy; trên GitHub Pages lấy từ localStorage
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+        const API_KEY_STORAGE = "kpi_ai_gemini_api_key";
+        const MODEL_STORAGE = "kpi_ai_gemini_model";
+
+        // Bảng màu hiển thị cho từng nhóm công việc (N4 - N1)
+        const GROUP_STYLES = {
+            N4: {
+                bg: "bg-purple-50",
+                text: "text-purple-700",
+                border: "border-purple-200",
+                active: "bg-purple-600 text-white border-purple-600 shadow-xs"
+            },
+            N3: {
+                bg: "bg-blue-50",
+                text: "text-blue-700",
+                border: "border-blue-200",
+                active: "bg-blue-600 text-white border-blue-600 shadow-xs"
+            },
+            N2: {
+                bg: "bg-emerald-50",
+                text: "text-emerald-700",
+                border: "border-emerald-200",
+                active: "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+            },
+            N1: {
+                bg: "bg-amber-50",
+                text: "text-amber-700",
+                border: "border-amber-200",
+                active: "bg-amber-500 text-white border-amber-500 shadow-xs"
+            }
+        };
+
+        // Tiêu chí chuẩn từ sheet "nhóm công việc"
+        const DEFAULT_CRITERIA = [
+            {
+                code: "N4",
+                name: "Nhóm 4",
+                points: 200,
+                description: "Công việc có tính chất nghiên cứu, xây dựng văn bản quy phạm pháp luật, có tính mới, phải nghiên cứu nhiều tài liệu, văn bản quy phạm pháp luật khác nhau để thực hiện, phải tổng hợp, đúc kết từ thực tiễn, có liên quan đến nhiều lĩnh vực, ngành, có nhiều bên tham gia, phạm vi áp dụng trong toàn tỉnh (đối với sở, ban, ngành tỉnh), địa phương (đối với xã, phường)."
+            },
+            {
+                code: "N3",
+                name: "Nhóm 3",
+                points: 150,
+                description: "Các công việc có tính chất nghiên cứu, xây dựng kế hoạch, báo cáo chuyên đề về một lĩnh vực chuyên môn cụ thể; những công việc chuyên môn nghiệp vụ phát sinh nhiều tình huống tương đối khác nhau, chưa có quy định hướng dẫn cụ thể, đòi hỏi người thực hiện phải có kinh nghiệm và hiểu biết chuyên môn sâu, có khả năng tư duy tổng hợp mới làm được."
+            },
+            {
+                code: "N2",
+                name: "Nhóm 2",
+                points: 120,
+                description: "Các công việc có tính chất chuyên môn nghiệp vụ diễn ra thường xuyên, đã có quy định, quy trình hướng dẫn. Khi thực hiện cần tổng hợp số liệu viết báo cáo/ phân tích/ giải trình, đòi hỏi người thực hiện phải có kinh nghiệm và hiểu biết chuyên môn nghiệp vụ nhất định mới làm được."
+            },
+            {
+                code: "N1",
+                name: "Nhóm 1",
+                points: 100,
+                description: "Các công việc có tính chất đơn giản, thường xuyên lặp lại, có biểu mẫu hướng dẫn; hoặc các công việc có tính chất bổ trợ phục vụ."
+            }
+        ];
+
+        // Hàm phân tách danh sách đầu việc từ chuỗi dữ liệu gốc
+        function parseRawLines(prefix, rawText) {
+            return rawText
+                .trim()
+                .split("\n")
+                .map(line => line.trim())
+                .filter(Boolean)
+                .map((line, idx) => {
+                    const parts = line.split("|");
+                    const tt = (parts[0] || String(idx + 1)).trim();
+                    const axis = (parts[1] || "").trim();
+                    const name = parts.slice(2).join("|").trim();
+                    return {
+                        id: `${prefix}-${idx + 1}`,
+                        tt,
+                        name,
+                        axis,
+                        group: "",
+                        confidence: "",
+                        reason: ""
+                    };
+                });
+        }
+
+        const RAW_TPCM = `
+1|TRỤC 1|CV.02.TPCM.04 - Tham gia xây dựng và triển khai Kế hoạch giáo dục của Tổ chuyên môn
+2|TRỤC 1|CV.04.TPCM.01 - Trực tiếp giảng dạy môn học theo định mức tiết dạy của Tổ phó chuyên môn
+3|TRỤC 1|CV.23.TPCM.03 - Hỗ trợ quản lý công tác kiểm tra, đánh giá định kỳ và xây dựng ngân hàng câu hỏi
+4|TRUC 2|CV.07.TPCM.01 - Phối hợp rà soát, kiểm tra bảng kê giờ dạy, thừa giờ của giáo viên tổ chuyên môn
+5|TRỤC 1|CV.18.TPCM.01 - Phối hợp rà soát, kiểm tra cơ sở vật chất, thiết bị dạy học thuộc phạm vi tổ
+6|TRỤC 1|CV.03.TPCM.04 - Tham gia góp ý xây dựng tầm nhìn, chiến lược và Kế hoạch giáo dục nhà trường
+7|TRỤC 1|CV.03.TPCM.02 - Hỗ trợ rà soát, đề xuất lựa chọn tài liệu, học liệu, sách giáo khoa và xuất bản phẩm
+8|TRỤC 1|CV.04.TPCM.01 - Giúp Tổ trưởng điều hành sinh hoạt chuyên môn và bồi dưỡng nghiệp vụ định kỳ
+9|TRỤC 2|CV.07.TPCM.03 - Phối hợp kiểm tra hồ sơ chuyên môn, theo dõi tiến độ chương trình và báo giảng
+10|TRỤC 1|CV.07.TPCM.05 - Quản lý, lưu trữ hồ sơ sinh hoạt tổ chuyên môn và làm sổ sách nghiệp vụ
+11|TRỤC 2|CV.29.TPCM.01 - Thay mặt Tổ trưởng điều hành và xử lý công việc của Tổ chuyên môn khi được ủy quyền
+12|TRỤC 2|CV.04.TPCM.01 - Giúp Tổ trưởng kiểm tra Kế hoạch dạy học cá nhân và Kế hoạch bài dạy (Giáo án) theo CTGDPT
+13|TRỤC 2|CV.28.TPCM.01 - Phối hợp thực hiện công khai, dân chủ cơ sở và xử lý phản ánh kiến nghị
+14|TRỤC 3|CV.32.TPCM.01 - Phối hợp quản lý ứng dụng CNTT, chuyển đổi số, Khung năng lực số và trí tuệ nhân tạo (AI) trong dạy học
+15|TRỤC 3|CV.25.TPCM.03 - Phối hợp tổ chức, hướng dẫn và thẩm định dự án nghiên cứu khoa học kỹ thuật học sinh
+16|TRỤC 3|CV.32.TPCM.01 - Khai thác và xử lý công việc trên hệ thống quản lý văn bản và điều hành iOffice
+17|TRỤC 2|CV.07.TPCM.04 - Tham gia hỗ trợ đánh giá, xếp loại giáo viên theo Chuẩn nghề nghiệp và thi đua
+18|TRỤC 4|CV.41.TPCM.01 - Tham gia sinh hoạt Chi bộ, triển khai thực hiện các Nghị quyết, chỉ thị cấp trên
+19|TRỤC 1|CV.04.TPCM.02-Phối hợp tổ chức sinh hoạt chuyên môn theo nghiên cứu bài học, dự giờ và tư vấn hỗ trợ đồng nghiệp
+20|TRỤC 4|CV.44.TPCM.01 - Hỗ trợ theo dõi, giúp đỡ quần chúng ưu tú tạo nguồn phát triển Đảng
+21|TRỤC 1|CV.07.TPCM.06- Rà soát tiến độ thực hiện chương trình, kế hoạch giáo dục bộ môn và cập nhật tài liệu/SGK theo phân công
+22|TRỤC 5|CV.48.TPCM.01 - Phối hợp tổ chức các phong trào thi đua và hoạt động đoàn thể ( Đoàn thanh niên, Hội LHTN)
+23|TRỤC 5|CV.51.TPCM.01 - Lồng ghép giáo dục đạo đức, kỹ năng sống và tư vấn hướng nghiệp cho học sinh
+24|TRỤC 5|CV.52.TPCM.01 - Phối hợp thực hiện Chương trình công tác y tế trường học; Chương trình tư vấn học đường,…
+25|TRỤC 5|CV.55.TPCM.01 - Tham gia hoạt động xã hội hóa giáo dục, vận động hỗ trợ học sinh có hoàn cảnh khó khăn
+26|TRỤC 6|CV.61.TPCM.01 - Phối hợp bảo đảm an ninh trật tự, an toàn trường học và phòng chống cháy nổ (PCCC)
+27|TRỤC 1|CV.23.TPCM.04-Tổng hợp số liệu chất lượng bộ môn, kiểm tra đánh giá và tham mưu giải pháp chuyên môn của Tổ trưởng
+28|TRỤC 1|CV.63.TPCM.01 - Phối hợp quản lý nếp học tập và an toàn hoạt động chuyên môn tại các phòng thực hành
+29|TRỤC 6|CV.64.TPCM.01 - Phối hợp tham gia các hoạt động tuyên truyền giáo dục pháp luật cho học sinh
+`;
+
+        const RAW_GV = `
+1|TRUC1|CV.01.GV.01: Xây dựng Kế hoạch dạy học môn học và cụm chuyên đề học tập
+2|TRUC1|CV.02.GV.01: Soạn kế hoạch bài dạy (Giáo án) bám sát YCCĐ CTGDPT 2018
+3|TRUC1|CV.03.GV.01: Tổ chức các hoạt động dạy học trên lớp theo đúng kế hoạch
+4|TRUC3|CV.05.GV.01: Tích hợp nội dung (AI, Năng lực số, An Toàn Mạng) vào bài học bộ môn
+5|TRUC1|CV.06.GV.01: Đổi mới phương pháp và kỹ thuật dạy học tích cực
+6|TRUC6|CV.17.GV.01: Từng bước dạy học môn học bằng Tiếng Anh/Tiếng Anh là ngôn ngữ thứ 2
+7|TRUC5|CV.17.GV.02: Tăng cường giáo dục nghệ thuật, thể chất và phát triển năng khiếu học sinh
+8|TRUC1|CV.04.GV.02: Xây dựng Ma trận, Bảng đặc tả và ngân hàng câu hỏi kiểm tra
+9|TRUC1|CV.04.GV.03: Đa dạng hóa hình thức kiểm tra đánh giá và thực hiện quy định của môn học
+10|TRUC3|CV.07.GV.01: Công khai, quản lý kết quả đánh giá và cập nhật Sổ theo dõi/Học bạ số
+11|TRUC1|CV.05.GV.03: Phụ đạo, hỗ trợ học sinh có kết quả học tập, rèn luyện chưa đạt yêu cầu (HS chưa Đạt)
+12|TRUC1|CV.05.GV.04: Tổ chức ôn tập và chuẩn bị Thi tốt nghiệp THPT cho học sinh Lớp 12
+13|TRUC5|CV.05.GV.02: Phát hiện, tuyển chọn và bồi dưỡng Học sinh giỏi, học sinh năng khiếu
+14|TRUC1|CV.18.GV.01: Xây dựng và triển khai Kế hoạch giáo dục lớp chủ nhiệm
+15|TRUC1|CV.18.GV.02: Hướng dẫn bầu Ban cán sự lớp và duy trì nề nếp tự quản của học sinh
+16|TRUC1|CV.25.GV.01: Đánh giá rèn luyện học sinh và hoàn thiện hồ sơ Học bạ số lớp chủ nhiệm
+17|TRUC1|CV.22.GV.01: Báo cáo tình hình lớp chủ nhiệm định kỳ và đột xuất cho Ban Giám hiệu
+18|TRUC2|CV.07.GV.02: Tham gia công tác kiểm tra nội bộ, tự kiểm tra chuyên môn,…
+19|TRUC2|CV.02.TTCM.03: Thực hiện nhiệm vụ kiêm nhiệm Tổ trưởng/Tổ phó chuyên môn
+20|TRUC4|CV.10.GV.02: Giáo viên giữ gìn phẩm chất đạo đức, uy tín nhà giáo và chấp hành Quy tắc ứng xử; Nhận viên: thực hành văn hóa giao tiếp và chấp hành Quy tắc ứng xử
+21|TRUC4|CV.10.GV.03: Thực hiện nghiêm quy định về dạy thêm, học thêm và minh bạch tài chính
+22|TRUC5|CV.10.GV.04: Tham gia xây dựng Văn hóa học đường, phong trào Trường học hạnh phúc
+23|TRUC3|CV.08.GV.01: Thực hiện Học bạ số, Sổ điểm điện tử và quản trị dữ liệu giáo dục
+24|TRUC3|CV.08.GV.03: Triển khai Khung năng lực số và an toàn môi trường mạng cho học sinh
+25|TRUC3|CV.08.GV.04: Ứng dụng Trí tuệ nhân tạo (AI) trong thiết kế bài giảng & tự động hóa công vụ
+26|TRUC3|CV.08.GV.05: Vận hành hệ thống học tập trực tuyến (LMS) và dạy học kết hợp
+27|TRUC3|CV.08.GV.06: Hướng dẫn học sinh học tập kiến thức pháp luật và ATGT trên nền tảng số
+28|TRUC3|CV.03.GV.02: Tổ chức dạy học bài học STEM/STEAM và hướng dẫn hoạt động nghiên cứu nghiên cứu khoa học kĩ thuật(KHKT) trong chương trình
+29|TRUC3|CV.29.GV.01: Hướng dẫn học sinh tham gia các cuộc thi sáng tạo: Nghiên cứu khoa học, kỹ thuật (KHKT), sáng tạo, khởi nghiệp,...
+30|TRUC4|CV.12.GV.01: Học tập, quán triệt Nghị quyết của Đảng và chính sách pháp luật Nhà nước
+31|TRUC4|CV.12.GV.02: Thực hiện "học tập, thực hành tư tưởng, đạo đức, phương pháp, phong cách Hồ Chí Minh trong giai đoạn phát triển mới"
+32|TRUC4|CV.12.GV.03: Tham gia công tác xây dựng Đảng và phát triển đảng viên trong nhà trường
+33|TRUC4|CV.12.GV.04: Tham gia hoạt động Đoàn Thanh niên và phong trào thi đua
+34|TRUC4|CV.28.GV.02: Thực hiện nhiệm vụ kiêm nhiệm Trợ lý thanh niên/Bí thư; Phó Bí thư Đoàn trường
+35|TRUC4|CV.12.GV.05: Bảo vệ nền tảng tư tưởng của Đảng, đấu tranh phản bác trên môi trường số
+36|TRUC1|CV.19.GV.01: Phối hợp thường xuyên với Cha mẹ học sinh và Ban đại diện CMHS
+37|TRUC5|CV.26.GV.05: Tư vấn, hỗ trợ tâm lý học đường cho học sinh
+38|TRUC1|CV.22.GV.02: Tư vấn lựa chọn môn học và cụm chuyên đề lựa chọn cho học sinh Lớp 10
+39|TRUC1|CV.22.GV.03: Giáo dục hướng nghiệp và định hướng phân luồng cho học sinh
+40|TRUC3|CV.24.GV.01: Tổ chức và thúc đẩy hoạt động giáo dục khởi nghiệp, đổi mới sáng tạo
+41|TRUC5|CV.28.GV.03: Tích hợp giáo dục tư tưởng, đạo đức, liêm chính; bảo vệ trẻ em; bảo vệ đa dạng sinh học, môi trường, biển đảo,...
+42|TRUC5|CV.28.GV.04: Tổ chức hoạt động ngoại khóa, trải nghiệm, quản lý CLB và văn hóa đọc
+43|TRUC5|CV.28.GV.01: Thực hiện công tác giáo dục hòa nhập cho học sinh khuyết tật (IEP)
+44|TRUC5|CV.26.GV.02: Xây dựng môi trường giáo dục an toàn, phòng chống bạo lực học đường
+45|TRUC5|CV.26.GV.03: Tuyên truyền, giáo dục an toàn giao thông, PCCC, phòng chống tai nạn
+46|TRUC5|CV.26.GV.04: Phối hợp giữ gìn an ninh trật tự khu vực trường học, phòng chống tệ nạn
+47|TRUC1|CV.09.GV.01: Quản lý, bảo quản và sử dụng CSVC, thiết bị dạy học, phòng bộ môn
+48|TRUC1|CV.06.GV.02: Tham gia sinh hoạt Tổ/Nhóm chuyên môn định kỳ
+49|TRUC1|CV.06.GV.03: Tham gia Sinh hoạt chuyên môn theo hướng nghiên cứu bài học; STEM
+50|TRUC1|CV.06.GV.04: Thực hiện công tác dự giờ, thao giảng và tham gia Hội thi giáo viên giỏi
+51|TRUC1|CV.10.GV.01: Tự học, tự bồi dưỡng nâng cao năng lực chuyên môn, ngoại ngữ, tin học, năng lực số
+52|TRUC4|[CV.02.GV.01] Xây dựng Kế hoạch công tác Đoàn và Phong trào thanh niên năm học, Đại hội Đoàn trường, xây dựng văn kiện Đại hội Đoàn trường
+53|TRUC1|[CV.03.GV.02] Thực hiện nhiệm vụ giảng dạy bộ môn theo định mức quy định (đã giảm tiết kiêm nhiệm công tác đoàn thể)
+54|TRUC4|[CV.28.GV.01] Theo dõi, Đôn đốc Phong trào Thi đua Học tập và Rèn luyện của Đoàn viên
+55|TRUC4|[CV.29.GV.01] Tập huấn Kỹ năng, Nghiệp vụ Công tác Đoàn cho Cán bộ Đoàn trường & Chi đoàn
+56|TRUC5|[CV.18.GV.01] Tổ chức các hoạt động giáo dục truyền thống cách mạng, về nguồn, dâng hương và ca khúc cách mạng, "đền ơn đáp nghĩa" ," Uống nước nhớ nguồn", " Phục vụ cộng đồng"
+57|TRUC5|[CV.25.GV.01] Tổ chức các Chương trình Tư vấn Hướng nghiệp, Phân luồng, Tuyển sinh & Du học
+58|TRUC6|[CV.18.GV.01] Tổ chức các chương trình Nâng cao Năng lực Ngoại ngữ và Hội nhập Quốc tế
+59|TRUC4|[CV.22.GV.03] Tổng hợp Thi đua, Khen thưởng và Xét danh hiệu "Học sinh 3 tốt", "Cán bộ Đoàn tiêu biểu"
+60|TRUC5|[CV.22.GV.02] Tham gia quản lý nền nếp, trực tuần và giám sát thực hiện nội quy học sinh
+61|TRUC4|[CV.29.GV.01] Thực hiện Chế độ Báo cáo Định kỳ, Đột xuất cho Chi bộ, BGH và Đoàn Cấp trên
+62|TRUC3|[CV.26.GV.01] Hướng dẫn, hỗ trợ ĐVTN triển khai ý tưởng sáng kiến, NCKH và Dự án Khởi nghiệp, bài báo khoa học của thanh niên
+63|TRUC3|[CV.06.GV.01] Chủ trì xây dựng Công trình Chuyển đổi số / Ứng dụng KHCN trong Đoàn trường
+64|TRUC4|[CV.29.GV.01] Đánh giá, Phân loại Đoàn viên & Chi đoàn; Quản lý Hồ sơ Đoàn vụ Điện tử; Xét duyệt và Tổ chức kết nạp Đoàn viên mới
+65|TRUC4|[CV.18.GV.01] Tổ chức học tập, quán triệt nghị quyết của Đảng, Đoàn và 04 bài học lý luận chính trị
+66|TRUC4|[CV.18.GV.01] Chủ trì xây dựng và thực hiện các Công trình, Phần việc thanh niên chào mừng các ngày lễ lớn
+67|TRUC4|[CV.29.GV.01] Bồi dưỡng, Giới thiệu Đoàn viên Ưu tú cho Đảng xem xét Kết nạp
+68|TRUC5|[CV.25.GV.01] Tổ chức và quản lý các hoạt động Tình nguyện, Ngày thứ Bảy tình nguyện, Ngày Chủ nhật xanh , Các hoạt động văn nghệ, thể thao, hội trại chào mừng các ngày lễ lớn
+69|TRUC5|[CV.25.GV.01] Thành lập, điều hành Đội hình Tình nguyện "Hoa phượng đỏ" và "Tiếp sức mùa thi"
+70|TRUC5|[CV.18.GV.01] Thành lập và duy trì hoạt động các Câu lạc bộ (Văn nghệ, Thiện nguyện,…)
+71|TRUC5|[CV.25.GV.01] Vận động nguồn lực An sinh xã hội, Học bổng "Tiếp sức đến trường"
+72|TRUC5|[CV.09.GV.01] Phối hợp tổ chức Hoạt động Tư vấn Tâm lý, Chăm sóc Sức khỏe sinh sản cho ĐVTN, Kỹ năng lái xe an toàn
+73|TRUC5|[CV.18.GV.01] Tổ chức Diễn đàn "Xây dựng tình bạn đẹp - Nói không với bạo lực học đường" và ký cam kết ANTT - ATGT; Phòng chống ma túy, tác hại của thuốc lá, an ninh mạng , Xây dựng Đội TNXK; tham gia xây dựng phong trào Toàn dân bảo vệ an ninh Tổ quốc, PCCC,…
+`;
+
+        const RAW_VTTQ = `
+1|TRUC1|CV.02.TTVP.01 -Xây dựng Kế hoạch hoạt động Tổ văn phòng; Tham gia xây dựng Kế hoạch GDNT
+2|TRUC1|CV.03.TTVP.01 - Trực tiếp điều hành sinh hoạt Tổ văn phòng định kỳ và đột xuất
+3|TRUC1|CV.12.TTVP.01 - Phối hợp quản lý, kiểm kê tài sản, cơ sở vật chất và quản trị công sở
+4|TRUC2|CV.05.TTVP.01 - Chỉ đạo, quản lý công tác văn thư, lưu trữ, quản lý con dấu và chữ ký số
+5|TRUC1|CV.04.TTVP.01 - Đề xuất phân công nhiệm vụ, đôn đốc và quản lý nhân sự Tổ văn phòng
+6|TRUC1|CV.07.TTVP.01 - Tham gia đánh giá, xếp loại nhân sự hỗ trợ giáo dục thuộc thẩm quyền
+7|TRUC1|CV.10.TTVP.01 - Phối hợp quản lý công tác tài chính, tài sản, kế toán và Quy chế chi tiêu nội bộ
+8|TRỤC 3|CV.18.TTVP.01 - Phối hợp quản lý dữ liệu giáo dục, chuyển đổi số hành chính và công khai thông tin
+9|TRUC1|CV.15.TTVP.01 - Phối hợp với nhân viên y tế và các bộ phận liên quan theo dõi, triển khai công tác y tế học đường, chăm sóc sức khỏe học sinh, bảo hiểm y tế và bảo hiểm tai nạn học sinh
+10|TRUC1|CV.07.VT.04_Tạo hồ sơ quản lý văn bản đến
+11|TRUC2|CV.13.VT.04_Quản lý, kiểm tra thể thức và phát hành văn bản đi; quản lý con dấu, chữ ký số
+12|TRUC2|CV.12.VT.04_Lập hồ sơ công việc, thu thập và bảo quản lưu trữ tài liệu nhà trường
+13|TRUC1|CV.12.VT.05_ Quản lý, sắp xếp, bảo quản hồ sơ, tài liệu lưu trữ của nhà trường theo quy định, phù hợp với điều kiện thực tế
+14|TRUC2|CV.13.VT.05_Công tác tổng hợp, thống kê và báo cáo nghiệp vụ văn thư lưu trữ
+15|TRUC2|CV.06.VT.02_Tham mưu cải cách thủ tục hành chính, tối ưu hóa quy trình xử lý công việc và giảm thiểu hồ sơ giấy
+16|TRUC1|CV.04.VT.01_Quản lý văn bản điện tử và thực hiện số hóa tài liệu, hồ sơ lưu trữ
+17|TRUC2|CV.06.VT.01_Tham mưu ban hành Quy chế công tác văn thư lưu trữ điện tử và áp dụng chữ ký số
+18|TRUC1|CV.04.VT.02_Phối hợp cung cấp, gửi dữ liệu và thông tin liên quan đến công tác văn thư, lưu trữ theo yêu cầu của cấp trên
+19|TRUC2|CV.06.VT.03_Xây dựng văn hóa công sở, thực hiện quy định văn hóa giao tiếp, ứng xử và nếp sống văn minh tại trường
+20||CV.05.VT.05_Thực hiện công tác bảo mật, an toàn thông tin và phòng cháy chữa cháy (PCCC) đối với kho tài liệu, hồ sơ lưu trữ
+21|TRUC1|CV.05.VT.04_Thu, chi tiền mặt; ghi sổ quỹ; đối chiếu tồn quỹ và lưu chứng từ theo quy trình
+22|TRUC1|CV.05.VT.05_Phối hợp chuẩn bị Thư mời, danh sách đại biểu phục vụ các cuộc họp: Khai giảng, 20/11, Tổng kết năm học
+`;
+
+        const RAW_TVTBYT = `
+1|TRUC1|[CV.14.TB.05] Chuẩn bị dụng cụ, mẫu vật, hóa chất; hỗ trợ giáo viên tổ chức giờ thực hành, thí nghiệm
+2|TRUC1|[CV.14.TB.09] Chuẩn bị và phối hợp phục vụ các tiết thực hành, thí nghiệm tại phòng học bộ môn
+3|TRUC1|[CV.03.TB.05] Lập kế hoạch hoạt động; lập kế hoạch mua sắm, bổ sung, sửa chữa thiết bị, hóa chất, vật tư; phương án thanh lý thiết bị hỏng
+4|TRUC1|[CV.07.TB.01] Lập báo cáo định kỳ, thường xuyên về công tác thiết bị, thí nghiệm trong nhà trường
+5|TRUC1|[CV.14.TB.06] Kiểm kê tài sản, thiết bị dạy học, phòng thí nghiệm, hóa chất; theo dõi sử dụng
+6|TRUC3|[CV.17.TB.01] Chủ trì thực hiện việc khai thác phần mềm ứng dụng quản lý thiết bị dạy học
+7|TRUC1|[CV.18.TB.01] Phối hợp hỗ trợ GV làm đồ dùng dạy học, thiết bị đơn giản với vật liệu dễ kiếm ở địa phương
+8|TRUC3|[CV.19.TB.01] Phối hợp tổ chức, hỗ trợ các cuộc thi sáng tạo, khoa học kỹ thuật, STEM của học sinh có liên quan đến thí nghiệm
+9|TRUC1|[CV.16.TB.01] Phối hợp với Giáo viên các nội dung sinh hoạt chuyên đề về thiết bị, thí nghiệm ở trường
+10|TRUC5|[CV.22.TB.01] Thực hiện tự học, tự bồi dưỡng nâng cao trình độ chuyên môn nghiệp vụ viên chức thiết bị
+11|TRUC1|[CV.09.TB.05] Phối hợp với giáo viên hướng dẫn học sinh quy định sử dụng phòng thiết bị, thí nghiệm; hướng dẫn thao tác kỹ thuật an toàn phòng thí nghiệm, phòng học bộ môn
+12|TRUC1|[CV.14.TB.10] Bảo quản thiết bị; đảm bảo an toàn phòng thí nghiệm; PCCC; Bảo trì, bảo dưỡng, tự sửa chữa thiết bị dạy học hỏng hóc nhỏ
+13|TRUC1|[CV.29.TB.01] Sắp xếp, phân loại, cập nhật sổ theo dõi nhập - xuất hóa chất, thiết bị dạy học và xử lý chất thải, hóa chất độc hại sau thực hành theo quy định
+14|TRUC5|[CV.15.YT.03] Xây dựng Kế hoạch công tác y tế trường học năm học; Kế hoạch tuyên truyền phòng chống dịch bệnh, chăm sóc sức khỏe trong năm
+15|TRUC5|[CV.15.YT.03] Tham mưu kiện toàn và tổ chức hoạt động Ban Chăm sóc sức khỏe học sinh
+16|TRUC5|[CV.15.YT.06] Tổ chức công tác truyền thông, giáo dục sức khỏe và phòng chống tai nạn thương tích học đường
+17|TRUC5|[CV.15.YT.05] Tổ chức kiểm tra sức khỏe đầu năm học và đánh giá phân loại thể lực học sinh
+18|TRUC5|[CV.15.YT.05] Theo dõi, kiểm soát bệnh tật học đường và tư vấn chăm sóc sức khỏe học sinh
+19|TRUC5|[CV.15.YT.04] Thực hiện sơ cứu, cấp cứu ban đầu cho học sinh và cán bộ, giáo viên, nhân viên
+20|TRUC5|[CV.15.YT.06] Chủ động triển khai công tác phòng, chống dịch bệnh truyền nhiễm trong trường học
+21|TRUC3|[CV.15.YT.05] Phối hợp tổ chức khám sức khỏe chuyên khoa định kỳ và quản lý Hồ sơ sức khỏe điện tử học sinh
+22|TRUC5|[CV.15.YT.06] Kiểm tra, giám sát điều kiện vệ sinh trường học, nguồn nước và công trình vệ sinh
+23|TRUC5|[CV.15.YT.03] Quản lý, bảo quản tủ thuốc, trang thiết bị y tế và vật tư y tế học đường
+24|TRUC5|[CV.15.YT.03] Thống kê, báo cáo định kỳ và đột xuất về công tác y tế trường học
+25|TRUC5|[CV.15.YT.03] Thực hiện tự đánh giá công tác y tế trường học cuối năm học
+26|TRUC5|[CV.15.YT.03] Thu thập, quản lý hồ sơ minh chứng công tác y tế phục vụ tự đánh giá và kiểm định chất lượng
+27|TRUC5|[CV.15.YT.08] Quản lý, vận hành phòng y tế trường học; cập nhật sổ theo dõi khám, sơ cứu và cấp phát thuốc hàng ngày cho học sinh, giáo viên
+28||Bỏ do trùng 22
+29|TRUC5|[CV.15.YT.03] Thống kê, báo cáo định kỳ và đột xuất về thực hiện công tác BHYT và mua sắm thiết bị, thuốc y tế trường học
+30|TRUC5|[CV.15.YT.07] Tuyên truyền, lập danh sách, theo dõi thu nộp và quản lý Bảo hiểm y tế (BHYT) học sinh
+31|TRUC5|[CV.15.YT.06] Giám sát an toàn vệ sinh thực phẩm nhà ăn, căng tin trường học; thực hiện phòng chống dịch bệnh
+32|TRUC5|CV.03.TV.06 - Phục vụ mượn - trả tài liệu, mở cửa phòng đọc và hướng dẫn bạn đọc tra cứu hàng tháng
+33|TRUC1|CV.14.TV.06 - Tiếp nhận, xử lý kỹ thuật, biên mục và dán mã vạch tài liệu mới nhập hàng tháng
+34|TRUC5|CV.28.TV.01 - Lập Kế hoạch công tác thư viện năm học và tham mưu xây dựng văn hóa đọc nhà trường
+35|TRUC1|CV.14.TV.09 - Khảo sát nhu cầu tài liệu và tham mưu kế hoạch bổ sung sách báo trong năm học
+36|TRUC1|CV.28.TV.01 - Tổng kết công tác thư viện năm học, tự đánh giá viên chức và lên lịch trực hè
+37|TRUC1|CV.14.TV.10 - Tham gia kiểm kê kho sách, tài sản thư viện theo kế hoạch của nhà trường cuối năm học
+38|TRUC1|CV.28.TV.01 - Sinh hoạt Tổ, báo cáo tình hình công tác thư viện hàng tháng
+39|TRUC1|CV.03.TV.07 - Hoàn thiện Báo cáo tự đánh giá tiêu chí Thư viện theo 05 tiêu chuẩn (TT 16/2022/TT-BGDĐT) và cung cấp minh chứng bảo đảm chất lượng giáo dục cuối năm học.
+40|TRUC3|CV.31.TV.06 - Cập nhật dữ liệu phần mềm thư viện, học liệu điện tử và sao lưu dữ liêu trong năm học.
+41|TRUC5|CV.14.TV.08 - Tuyên truyền, giới thiệu sách theo chủ điểm hàng tháng
+42|TRUC5|CV.14.TV.08 - Phối hợp tổ chức Tuần lễ học tập suốt đời, Ngày Sách và Văn hoá đọc Việt Nam, các cuộc thi văn hoá đọc trong năm học.
+43|TRUC1|CV.14.TV.07 - Bảo quản, tu sửa tài liệu hư hỏng trong năm học.
+`;
+
+        const RAW_TLHD = `
+1|TRUC1|CV.19.TVTL.13 - Xây dựng Kế hoạch công tác tư vấn học đường và công tác xã hội năm học
+2|TRUC5|CV.19.TVTL.09 - Tiếp nhận, thu thập và phân loại thông tin nhu cầu tư vấn của học sinh
+3|TRUC5|CV.19.TVTL.09 - Thực hiện hoạt động tư vấn, tham vấn tâm lý cá nhân và nhóm cho học sinh
+4|TRUC5|CV.19.TVTL.09 - Tư vấn, hỗ trợ về phát triển tâm sinh lý lứa tuổi, giới tính, sức khỏe sinh sản và mối quan hệ xã hội
+5|TRUC5|CV.19.TVTL.09 - Thực hiện kết nối dịch vụ công tác xã hội và chuyển tuyến chuyên sâu
+6|TRUC5|CV.19.TVTL.10 - Tư vấn hướng nghiệp, lựa chọn môn học và định hướng nghề nghiệp THPT
+7|TRUC5|CV.28.TVTL.06 - Bồi dưỡng, tự bồi dưỡng nâng cao năng lực chuyên môn nghiệp vụ vị trí việc làm
+8|TRUC5|CV.19.TVTL.11 - Tổ chức các chuyên đề giáo dục kỹ năng sống, giá trị sống và chương trình phòng ngừa
+9|TRUC2|CV.19.TVTL.13 - Xây dựng Quy chế hoạt động và cơ chế phối hợp của Tổ tư vấn học đường
+10|TRUC1|CV.19.TVTL.12 - Quản lý, lưu trữ hệ thống hồ sơ, sổ sách tư vấn học đường và công tác xã hội
+11|TRUC1|CV.19.TVTL.12 - Lập báo cáo định kỳ sơ kết, tổng kết công tác tư vấn học đường trình cấp trên
+12|TRUC3|CV.19.TVTL.13 - Tham mưu Hiệu trưởng về Chuyển đổi số công tác tư vấn và truyền thông học đường
+13|TRUC3|CV.19.TVTL.11 - Biên soạn, phát hành sản phẩm truyền thông số về công tác tư vấn học đường
+14|TRUC5|CV.28.TVTL.01 - Tư vấn, hỗ trợ học sinh khuyết tật, học sinh có hoàn cảnh đặc biệt hòa nhập giáo dục
+15|TRUC5|CV.28.TVTL.02 - Tham gia xây dựng và thực hiện Kế hoạch giáo dục cá nhân cho học sinh khuyết tật
+16|TRUC5|CV.28.TVTL.03 - Hỗ trợ học sinh khuyết tật rèn luyện kỹ năng đặc thù và kỹ năng sống hòa nhập
+17|TRUC5|CV.28.TVTL.04 - Hỗ trợ, tư vấn cho giáo viên bộ môn và GVCN trong chăm sóc, giáo dục hòa nhập
+18|TRUC5|CV.28.TVTL.05 - Phối hợp đánh giá kết quả học tập, rèn luyện của học sinh khuyết tật
+19|TRUC5|CV.28.TVTL.07 - Tư vấn, hỗ trợ gia đình học sinh khuyết tật và kết nối nguồn lực cộng đồng
+20|TRUC5|CV.19.TVTL.11 - Phối hợp với gia đình học sinh, tổ chức đoàn thể trong tư vấn và hỗ trợ học sinh
+21|TRUC6|CV.19.TVTL.10 - Tư vấn chính sách, pháp luật, an toàn giao thông và phòng chống tệ nạn xã hội, bạo lực học đường
+`;
+
+        const RAW_DANGVIEN = `
+1|TRUC1|[CV.21.BTCB.01] Tổ chức sinh hoạt Chi bộ định kỳ hằng tháng
+2|TRUC4|[CV.21.ĐUV.03] Quản lý đảng viên, thu nộp đảng phí và cập nhật biến động đảng viên hằng tháng
+3|TRUC6|[CV.21.PHT.02] Công tác tư tưởng, nắm bắt dư luận xã hội và định hướng thông tin hằng tháng
+4|TRUC4|[CV.21.ĐV.01] Thực hiện nhiệm vụ đảng viên, tính nêu gương và đóng đảng phí hằng tháng
+5|TRUC1|[CV.21.BTCB.02] Tổ chức sinh hoạt chuyên đề của Chi bộ và Đảng bộ hằng quý
+6|TRUC2|[CV.21.PHT.01] Sơ kết công tác Đảng và thực hiện công tác kiểm tra, giám sát hằng quý
+7|TRUC4|[CV.21.ĐUV.01] Rà soát công tác tạo nguồn, bồi dưỡng và làm thủ tục kết nạp đảng viên mới hằng quý
+8|TRUC5|[CV.21.ĐV.02] Rà soát và giữ mối liên hệ mật thiết với cấp ủy nơi cư trú (Quy định 221-QĐ/TW)
+9|TRUC1|[CV.21.HT.01] Xây dựng Nghị quyết, Chương trình hành động và Kế hoạch công tác Đảng năm mới
+10|TRUC4|[CV.21.HT.06] Chỉ đạo và thực hiện Kê khai, công khai tài sản, thu nhập cá nhân hằng năm
+11|TRUC4|[CV.21.HT.07] Chủ trì Kiểm điểm, đánh giá, xếp loại chất lượng Đảng bộ, Chi bộ và Đảng viên hằng năm
+12|TRUC3|[CV.21.PHT.04] Tổng kết công tác Đảng hằng năm và xét thi đua, khen thưởng tổ chức Đảng, Đảng viên
+13|TRUC4|[CV.21.ĐUV.04] Rà soát, bổ sung quy hoạch cấp ủy và quy hoạch cán bộ quản lý hằng năm
+14|TRUC4|[CV.21.ĐUV.05] Tổng kiểm tra hồ sơ đảng viên, bổ sung lý lịch đảng viên và quyết toán đảng phí hằng năm
+15|TRUC4|[CV.21.ĐV.05] Viết bản kiểm điểm cá nhân, tự nhận mức xếp loại và kê khai tài sản (nếu thuộc đối tượng)
+`;
+
+        function createDemoSheets() {
+            return [
+                // --- CÁC SHEET ĐÃ HOÀN THIỆN (THAM CHIẾU FEW-SHOT CHUẨN) ---
+                {
+                    name: "HT",
+                    isUploaded: false,
+                    tasks: [
+                        { id: "ht-1", tt: "1", name: "[CV.01.HT.01] Xác định tầm nhìn, sứ mạng, giá trị cốt lõi; chủ trì xây dựng, phê duyệt và chỉ đạo thực hiện kế hoạch phát triển nhà trường", axis: "TRỤC 1", group: "N3", confidence: "", reason: "Dữ liệu chuẩn đã hoàn thiện" },
+                        { id: "ht-2", tt: "2", name: "[CV.07.HT.03] Phụ trách thăm hỏi ốm đau, hiếu, hỉ đối với cán bộ, giáo viên, nhân viên nhà trường", axis: "TRỤC 5", group: "N1", confidence: "", reason: "Dữ liệu chuẩn đã hoàn thiện" }
+                    ]
+                },
+                {
+                    name: "PHT",
+                    isUploaded: false,
+                    tasks: [
+                        { id: "pht-1", tt: "1", name: "[CV.03.PHT.02] Tham gia giảng dạy theo định mức tiết dạy của phó hiệu trưởng (4 tiết/tuần)", axis: "TRỤC 1", group: "N1", confidence: "", reason: "Dữ liệu chuẩn đã hoàn thiện" }
+                    ]
+                },
+                {
+                    name: "TTCM",
+                    isUploaded: false,
+                    tasks: [
+                        { id: "ttcm-1", tt: "1", name: "CV.02.TTCM.03 - Tham gia xây dựng Kế hoạch giáo dục nhà trường và Kế hoạch hoạt động của Tổ chuyên môn", axis: "TRỤC 1", group: "N3", confidence: "", reason: "Dữ liệu chuẩn đã hoàn thiện" },
+                        { id: "ttcm-2", tt: "2", name: "CV.23.TTCM.03 - Chỉ đạo xây dựng ma trận, đặc tả, ngân hàng đề và tổ chức kiểm tra, đánh giá định kỳ", axis: "TRỤC 1", group: "N3", confidence: "", reason: "Dữ liệu chuẩn đã hoàn thiện" },
+                        { id: "ttcm-3", tt: "3", name: "CV.03.TTCM.03 - Theo dõi kết quả học tập bộ môn, duy trì sĩ số, bồi dưỡng học sinh giỏi, phụ đạo học sinh chưa đạt và hỗ trợ học sinh gặp khó khăn trong học tập", axis: "TRỤC 1", group: "N2", confidence: "", reason: "Dữ liệu chuẩn đã hoàn thiện" },
+                        { id: "ttcm-4", tt: "4", name: "CV.16.TTCM.01 - Kiểm tra, rà soát và xác nhận bảng kê giờ dạy của giáo viên thuộc tổ chuyên môn, bảo đảm tính chính xác", axis: "TRỤC 2", group: "N2", confidence: "", reason: "Dữ liệu chuẩn đã hoàn thiện" }
+                    ]
+                },
+                {
+                    name: "KT",
+                    isUploaded: false,
+                    tasks: [
+                        { id: "kt-1", tt: "1", name: "[CV.02.KT.01] Lập dự toán thu - chi ngân sách nhà nước và các nguồn thu dịch vụ năm tiếp theo", axis: "TRỤC 1", group: "N3", confidence: "", reason: "Dữ liệu chuẩn đã hoàn thiện" },
+                        { id: "kt-2", tt: "2", name: "[CV.07.KT.01] Lập bảng lương, trích nộp bảo hiểm (BHXH, BHYT, BHTN, KP khác,...) hàng tháng", axis: "TRỤC 1", group: "N2", confidence: "", reason: "Dữ liệu chuẩn đã hoàn thiện" },
+                        { id: "kt-3", tt: "3", name: "[CV.12.KT.02] Kiểm soát chứng từ, chi trả dịch vụ công, văn phòng phẩm", axis: "TRỤC 1", group: "N1", confidence: "", reason: "Dữ liệu chuẩn đã hoàn thiện" }
+                    ]
+                },
+
+                // --- 6 SHEET CHƯA HOÀN THIỆN: ĐẦY ĐỦ 100% (203 ĐẦU VIỆC) ---
+                { name: "TPCM", isUploaded: false, tasks: parseRawLines("tpcm", RAW_TPCM) },
+                { name: "GV", isUploaded: false, tasks: parseRawLines("gv", RAW_GV) },
+                { name: "VT-TQ", isUploaded: false, tasks: parseRawLines("vttq", RAW_VTTQ) },
+                { name: "TV-TB-YT", isUploaded: false, tasks: parseRawLines("tvtbyt", RAW_TVTBYT) },
+                { name: "TLHD", isUploaded: false, tasks: parseRawLines("tlhd", RAW_TLHD) },
+                { name: "Đảng viên", isUploaded: false, tasks: parseRawLines("dv", RAW_DANGVIEN) }
+            ];
+        }
+
+        const STORAGE_KEY = "kpi_ai_htp_progress_v2";
+
+        // State toàn cục
+        let appState = {
+            isDemoMode: true,
+            fileName: "THPT Huỳnh Tấn Phát (203 đầu việc)",
+            originalWorkbook: null, // Lưu workbook gốc từ SheetJS để xuất lại giữ nguyên cấu trúc
+            criteria: JSON.parse(JSON.stringify(DEFAULT_CRITERIA)),
+            sheets: [],
+            activeSheetName: null,
+            isAIRunning: false,
+            shouldStopAI: false
+        };
+
+        // =========================================================================
+        // 2. KHỞI TẠO, LƯU LOCALSTORAGE & XỬ LÝ TẢI FILE EXCEL (SHEETJS)
+        // =========================================================================
+        function saveProgressToStorage() {
+            try {
+                const payload = {
+                    criteria: appState.criteria,
+                    sheets: appState.sheets,
+                    activeSheetName: appState.activeSheetName,
+                    fileName: appState.fileName,
+                    isDemoMode: appState.isDemoMode
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                // Bỏ qua nếu vượt dung lượng localStorage
+            }
+        }
+
+        function loadProgressFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const saved = JSON.parse(raw);
+                if (saved && Array.isArray(saved.sheets) && saved.sheets.length > 0) {
+                    appState.criteria = saved.criteria || JSON.parse(JSON.stringify(DEFAULT_CRITERIA));
+                    appState.sheets = saved.sheets;
+                    appState.activeSheetName = saved.activeSheetName || saved.sheets[0].name;
+                    appState.fileName = saved.fileName || "THPT Huỳnh Tấn Phát (203 đầu việc)";
+                    appState.isDemoMode = saved.isDemoMode !== false;
+                    return true;
+                }
+            } catch (e) {
+                return false;
+            }
+            return false;
+        }
+
+        function resetSavedProgress() {
+            localStorage.removeItem(STORAGE_KEY);
+            loadDemoData();
+        }
+
+        window.onload = function () {
+            setupDragAndDrop();
+            updateApiKeyStatusUI();
+            if (loadProgressFromStorage()) {
+                document.getElementById("current-filename").textContent = appState.fileName;
+                document.getElementById("mode-dot").className = `w-2 h-2 rounded-full ${appState.isDemoMode ? "bg-amber-500" : "bg-emerald-500"} shrink-0`;
+                renderSidebar();
+                renderActiveSheet();
+                showToast("Đã khôi phục tiến độ đánh giá đã lưu trước đó!", "info");
+            } else {
+                loadDemoData();
+            }
+        };
+
+        function loadDemoData() {
+            appState.isDemoMode = true;
+            appState.fileName = "THPT Huỳnh Tấn Phát (203 đầu việc)";
+            appState.originalWorkbook = null;
+            appState.criteria = JSON.parse(JSON.stringify(DEFAULT_CRITERIA));
+            appState.sheets = createDemoSheets();
+            appState.activeSheetName = "TPCM";
+
+            document.getElementById("current-filename").textContent = appState.fileName;
+            document.getElementById("mode-dot").className = "w-2 h-2 rounded-full bg-amber-500 shrink-0";
+
+            saveProgressToStorage();
+            renderSidebar();
+            renderActiveSheet();
+            showToast("Đã nạp đầy đủ 203 đầu việc (6 sheet chưa hoàn thiện) của THPT Huỳnh Tấn Phát!", "info");
+        }
+
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById("drop-zone");
+            const fileInput = document.getElementById("excel-input");
+
+            dropZone.addEventListener("click", () => fileInput.click());
+
+            ["dragenter", "dragover"].forEach(evt => {
+                dropZone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add("border-blue-600", "bg-blue-100/70");
+                });
+            });
+
+            ["dragleave", "drop"].forEach(evt => {
+                dropZone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove("border-blue-600", "bg-blue-100/70");
+                });
+            });
+
+            dropZone.addEventListener("drop", e => {
+                const files = e.dataTransfer.files;
+                if (files && files.length > 0) {
+                    processExcelFile(files[0]);
+                }
+            });
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                processExcelFile(file);
+            }
+            event.target.value = "";
+        }
+
+        function normalizeText(str) {
+            if (!str) return "";
+            return String(str)
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/đ/g, "d")
+                .trim();
+        }
+
+        function normalizeGroupCode(val) {
+            if (!val) return "";
+            const s = String(val).trim().toUpperCase();
+            if (/^N[1-4]$/.test(s)) return s;
+            const match = s.match(/N\s*([1-4])/);
+            if (match) return "N" + match[1];
+            const numMatch = s.match(/NHÓM\s*([1-4])|NHOM\s*([1-4])/);
+            if (numMatch) return "N" + (numMatch[1] || numMatch[2]);
+            return "";
+        }
+
+        function processExcelFile(file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: "array" });
+
+                    const parsedCriteria = parseCriteriaSheet(workbook);
+                    const parsedSheets = parseTaskSheets(workbook);
+
+                    if (parsedSheets.length === 0) {
+                        showToast("Không tìm thấy sheet công việc hợp lệ trong file Excel này.", "error");
+                        return;
+                    }
+
+                    appState.isDemoMode = false;
+                    appState.fileName = file.name;
+                    appState.originalWorkbook = workbook;
+                    appState.criteria = parsedCriteria.length >= 4 ? parsedCriteria : JSON.parse(JSON.stringify(DEFAULT_CRITERIA));
+                    appState.sheets = parsedSheets;
+
+                    // Chọn sheet chưa hoàn thiện đầu tiên làm mặc định
+                    const firstIncomplete = parsedSheets.find(s => s.tasks.some(t => !t.group));
+                    appState.activeSheetName = firstIncomplete ? firstIncomplete.name : parsedSheets[0].name;
+
+                    document.getElementById("current-filename").textContent = file.name;
+                    document.getElementById("mode-dot").className = "w-2 h-2 rounded-full bg-emerald-500 shrink-0";
+
+                    saveProgressToStorage();
+                    renderSidebar();
+                    renderActiveSheet();
+                    showToast(`Đã đọc thành công ${parsedSheets.length} sheet công việc từ "${file.name}".`, "success");
+                } catch (err) {
+                    console.error(err);
+                    showToast("Lỗi khi đọc file Excel: " + err.message, "error");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function parseCriteriaSheet(workbook) {
+            const sheetName = workbook.SheetNames.find(name => {
+                const n = normalizeText(name);
+                return n.includes("nhom cong viec") || n.includes("nhom viec");
+            });
+            if (!sheetName) return [];
+
+            const ws = workbook.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            const found = [];
+
+            for (let r = 0; r < rows.length; r++) {
+                const row = rows[r];
+                const rowStr = row.map(c => String(c || "").trim());
+                let code = "";
+                let codeIdx = -1;
+
+                for (let c = 0; c < rowStr.length; c++) {
+                    const normalized = normalizeGroupCode(rowStr[c]);
+                    if (normalized) {
+                        code = normalized;
+                        codeIdx = c;
+                        break;
+                    }
+                }
+
+                if (code && !found.some(item => item.code === code)) {
+                    // Tìm điểm và mô tả dài nhất trên cùng dòng
+                    let points = code === "N4" ? 200 : code === "N3" ? 150 : code === "N2" ? 120 : 100;
+                    let name = "Nhóm " + code.replace("N", "");
+                    let description = "";
+
+                    for (let c = 0; c < rowStr.length; c++) {
+                        if (c === codeIdx) continue;
+                        const val = rowStr[c];
+                        if (!val) continue;
+                        if (/^\d{2,3}$/.test(val)) {
+                            points = parseInt(val, 10);
+                        } else if (val.length > description.length && val.length > 25) {
+                            description = val;
+                        } else if (normalizeText(val).startsWith("nhom") && val.length < 25) {
+                            name = val;
+                        }
+                    }
+
+                    if (description) {
+                        found.push({ code, name, points, description });
+                    }
+                }
+            }
+
+            // Sắp xếp N4 -> N3 -> N2 -> N1
+            const order = { N4: 1, N3: 2, N2: 3, N1: 4 };
+            found.sort((a, b) => (order[a.code] || 9) - (order[b.code] || 9));
+            return found;
+        }
+
+        function parseTaskSheets(workbook) {
+            const results = [];
+
+            for (const sheetName of workbook.SheetNames) {
+                const normName = normalizeText(sheetName);
+                if (normName.includes("nhom cong viec") || normName.includes("truc cong viec")) {
+                    continue;
+                }
+
+                const ws = workbook.Sheets[sheetName];
+                const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+
+                // Tìm dòng tiêu đề chứa "Tên sản phẩm" hoặc "Tên công việc"
+                let headerRowIdx = -1;
+                let colTT = -1;
+                let colName = -1;
+                let colAxis = -1;
+                let colGroup = -1;
+
+                for (let r = 0; r < Math.min(rows.length, 20); r++) {
+                    const row = rows[r];
+                    for (let c = 0; c < row.length; c++) {
+                        const cellNorm = normalizeText(row[c]);
+                        if (cellNorm.includes("ten san pham") || cellNorm.includes("ten cong viec")) {
+                            headerRowIdx = r;
+                            colName = c;
+                        }
+                    }
+                    if (headerRowIdx !== -1) {
+                        // Quét các cột khác trên dòng tiêu đề (và dòng kế tiếp phòng trường hợp merge cell)
+                        const scanRows = [rows[r], rows[r + 1] || []];
+                        for (const sr of scanRows) {
+                            for (let c = 0; c < sr.length; c++) {
+                                const cn = normalizeText(sr[c]);
+                                if (colTT === -1 && (cn === "tt" || cn === "stt")) colTT = c;
+                                if (colAxis === -1 && cn.includes("truc cong viec")) colAxis = c;
+                                if (colGroup === -1 && (cn.includes("nhom san pham") || cn.includes("nhom cong viec"))) colGroup = c;
+                            }
+                        }
+                        break;
+                    }
+                }
+
+                if (headerRowIdx === -1 || colName === -1) continue;
+                // Nếu không tìm thấy cột nhóm, mặc định cột kế tiếp cột trục hoặc cột tên
+                if (colGroup === -1) colGroup = colAxis !== -1 ? colAxis + 1 : colName + 1;
+
+                const tasks = [];
+                for (let r = headerRowIdx + 1; r < rows.length; r++) {
+                    const row = rows[r];
+                    const rawName = String(row[colName] || "").trim();
+                    const rawTT = colTT !== -1 ? String(row[colTT] || "").trim() : "";
+                    const rawAxis = colAxis !== -1 ? String(row[colAxis] || "").trim() : "";
+                    const rawGroup = colGroup !== -1 ? String(row[colGroup] || "").trim() : "";
+
+                    if (!rawName) continue;
+
+                    const normRowText = normalizeText(rawName + " " + rawTT);
+                    // Bỏ qua dòng VÍ DỤ hoặc dòng đánh số cột (1), (2), (3)
+                    if (normRowText.includes("vi du") || /^\(\d+\)$/.test(rawName)) continue;
+                    // Bỏ qua dòng tổng cộng / ký tên
+                    if (normRowText.startsWith("tong cong") || normRowText.startsWith("nguoi lap")) continue;
+
+                    tasks.push({
+                        id: `${sheetName}-r${r}`,
+                        rowIndex: r,
+                        colGroupIndex: colGroup,
+                        tt: rawTT || String(tasks.length + 1),
+                        name: rawName,
+                        axis: rawAxis,
+                        group: normalizeGroupCode(rawGroup),
+                        confidence: "",
+                        reason: normalizeGroupCode(rawGroup) ? "Dữ liệu gốc trong file" : ""
+                    });
+                }
+
+                if (tasks.length > 0) {
+                    results.push({
+                        name: sheetName,
+                        isUploaded: true,
+                        colGroupIndex: colGroup,
+                        tasks
+                    });
+                }
+            }
+
+            return results;
+        }
+
+        // =========================================================================
+        // 3. RENDER GIAO DIỆN (SIDEBAR, THỐNG KÊ, BẢNG CÔNG VIỆC)
+        // =========================================================================
+        function isSheetComplete(sheet) {
+            return sheet.tasks.length > 0 && sheet.tasks.every(t => !!t.group);
+        }
+
+        function renderSidebar() {
+            const incompleteList = document.getElementById("list-incomplete-sheets");
+            const completeList = document.getElementById("list-complete-sheets");
+            incompleteList.innerHTML = "";
+            completeList.innerHTML = "";
+
+            let incompleteCount = 0;
+            let completeCount = 0;
+
+            appState.sheets.forEach(sheet => {
+                const total = sheet.tasks.length;
+                const done = sheet.tasks.filter(t => !!t.group).length;
+                const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+                const complete = isSheetComplete(sheet);
+                const isActive = sheet.name === appState.activeSheetName;
+
+                if (complete) completeCount++;
+                else incompleteCount++;
+
+                const btn = document.createElement("button");
+                btn.onclick = () => selectSheet(sheet.name);
+                btn.className = `w-full text-left p-2.5 rounded-xl border transition-all ${
+                    isActive
+                        ? "bg-blue-50 border-blue-400 shadow-xs"
+                        : "bg-white border-slate-200/80 hover:border-blue-300 hover:bg-slate-50"
+                }`;
+
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-xs font-bold ${isActive ? "text-blue-900" : "text-slate-700"} truncate">${escapeHtml(sheet.name)}</span>
+                        <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md ${
+                            complete ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"
+                        }">${done}/${total}</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                        <div class="${complete ? "bg-emerald-500" : "bg-blue-500"} h-1.5 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                    </div>
+                `;
+
+                if (complete) completeList.appendChild(btn);
+                else incompleteList.appendChild(btn);
+            });
+
+            document.getElementById("count-incomplete-sheets").textContent = incompleteCount;
+            document.getElementById("count-complete-sheets").textContent = completeCount;
+
+            if (incompleteCount === 0) {
+                incompleteList.innerHTML = `<p class="text-[11px] text-slate-400 italic px-2 py-1">Tất cả các sheet đã hoàn thiện!</p>`;
+            }
+            if (completeCount === 0) {
+                completeList.innerHTML = `<p class="text-[11px] text-slate-400 italic px-2 py-1">Chưa có sheet hoàn thiện nào.</p>`;
+            }
+        }
+
+        function selectSheet(sheetName) {
+            appState.activeSheetName = sheetName;
+            toggleSidebar(false);
+            renderSidebar();
+            renderActiveSheet();
+        }
+
+        function getActiveSheet() {
+            return appState.sheets.find(s => s.name === appState.activeSheetName) || appState.sheets[0];
+        }
+
+        function renderActiveSheet() {
+            const sheet = getActiveSheet();
+            if (!sheet) return;
+
+            const complete = isSheetComplete(sheet);
+            document.getElementById("active-sheet-title").textContent = `Sheet: ${sheet.name}`;
+            const badge = document.getElementById("active-sheet-badge");
+            badge.textContent = complete ? "Đã hoàn thiện" : "Chưa hoàn thiện";
+            badge.className = `text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${
+                complete ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+            }`;
+
+            updateStats(sheet);
+            renderTaskTable();
+        }
+
+        function updateStats(sheet) {
+            const total = sheet.tasks.length;
+            const done = sheet.tasks.filter(t => !!t.group).length;
+            const missing = total - done;
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+            const counts = { N4: 0, N3: 0, N2: 0, N1: 0 };
+            sheet.tasks.forEach(t => {
+                if (counts[t.group] !== undefined) counts[t.group]++;
+            });
+
+            document.getElementById("stat-total").textContent = total;
+            document.getElementById("stat-done").textContent = done;
+            document.getElementById("stat-missing").textContent = missing;
+            document.getElementById("stat-percent").textContent = `${pct}%`;
+            document.getElementById("stat-n4").textContent = counts.N4;
+            document.getElementById("stat-n3").textContent = counts.N3;
+            document.getElementById("stat-n2").textContent = counts.N2;
+            document.getElementById("stat-n1").textContent = counts.N1;
+        }
+
+        function renderTaskTable() {
+            const sheet = getActiveSheet();
+            if (!sheet) return;
+
+            const query = normalizeText(document.getElementById("search-input").value);
+            const statusFilter = document.getElementById("filter-status").value;
+            const groupFilter = document.getElementById("filter-group").value;
+
+            const filtered = sheet.tasks.filter(task => {
+                if (query) {
+                    const hay = normalizeText(`${task.tt} ${task.name} ${task.axis} ${task.reason}`);
+                    if (!hay.includes(query)) return false;
+                }
+                if (statusFilter === "MISSING" && task.group) return false;
+                if (statusFilter === "DONE" && !task.group) return false;
+                if (groupFilter !== "ALL" && task.group !== groupFilter) return false;
+                return true;
+            });
+
+            const tbody = document.getElementById("task-table-body");
+            const emptyState = document.getElementById("empty-table-state");
+            tbody.innerHTML = "";
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove("hidden");
+                return;
+            }
+            emptyState.classList.add("hidden");
+
+            filtered.forEach(task => {
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-blue-50/30 transition-colors";
+
+                // Confidence badge
+                let confHtml = "";
+                if (task.confidence) {
+                    const confStyle =
+                        task.confidence === "Cao" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                        task.confidence === "Trung bình" ? "bg-blue-50 text-blue-700 border-blue-200" :
+                        "bg-amber-50 text-amber-700 border-amber-200";
+                    confHtml = `<span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md border ${confStyle} mb-1">Độ tin cậy: ${escapeHtml(task.confidence)}</span>`;
+                }
+
+                // Nút chọn nhanh N1 N2 N3 N4
+                const groupButtons = ["N1", "N2", "N3", "N4"].map(g => {
+                    const isSelected = task.group === g;
+                    const st = GROUP_STYLES[g];
+                    const cls = isSelected
+                        ? st.active
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100";
+                    return `<button onclick="setTaskGroup('${escapeJs(sheet.name)}', '${escapeJs(task.id)}', '${g}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition-all ${cls}">${g}</button>`;
+                }).join("");
+
+                tr.innerHTML = `
+                    <td class="py-3 px-3 text-center font-semibold text-slate-500 align-top">${escapeHtml(task.tt)}</td>
+                    <td class="py-3 px-3 align-top">
+                        <p class="font-medium text-slate-800 leading-relaxed">${escapeHtml(task.name)}</p>
+                    </td>
+                    <td class="py-3 px-3 align-top">
+                        ${task.axis ? `<span class="inline-block px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-medium">${escapeHtml(task.axis)}</span>` : `<span class="text-slate-300">—</span>`}
+                    </td>
+                    <td class="py-3 px-3 align-top">
+                        <div class="flex items-center gap-1 flex-wrap">${groupButtons}</div>
+                    </td>
+                    <td class="py-3 px-3 align-top">
+                        ${confHtml}
+                        <p class="text-[11px] text-slate-600 leading-relaxed">${task.reason ? escapeHtml(task.reason) : `<span class="text-slate-400 italic">Chưa có phân tích AI</span>`}</p>
+                    </td>
+                    <td class="py-3 px-3 text-center align-top">
+                        <button onclick="runAIForSingleTask('${escapeJs(sheet.name)}', '${escapeJs(task.id)}')" title="Đánh giá lại dòng này bằng AI" class="p-1.5 rounded-lg border border-slate-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300 transition-all disabled:opacity-40" ${appState.isAIRunning ? "disabled" : ""}>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function setTaskGroup(sheetName, taskId, group) {
+            const sheet = appState.sheets.find(s => s.name === sheetName);
+            if (!sheet) return;
+            const task = sheet.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            task.group = group;
+            if (!task.reason || task.reason === "Dữ liệu gốc trong file") {
+                task.reason = "Người dùng chọn thủ công";
+            }
+            saveProgressToStorage();
+            renderSidebar();
+            updateStats(sheet);
+            renderTaskTable();
+        }
+
+        // =========================================================================
+        // 4. ĐỘNG CƠ AI TẠO SINH (GEMINI API + STRUCTURED JSON + BACKOFF)
+        // =========================================================================
+        function buildFewShotExamples() {
+            const examples = [];
+            appState.sheets.forEach(sheet => {
+                if (isSheetComplete(sheet)) {
+                    sheet.tasks.slice(0, 6).forEach(t => {
+                        if (t.group) {
+                            examples.push(`- [${t.group}] (${sheet.name}) ${t.name}`);
+                        }
+                    });
+                }
+            });
+            return examples.slice(0, 18).join("\n");
+        }
+
+        function buildSystemPrompt() {
+            const criteriaText = appState.criteria.map(c =>
+                `- ${c.code} (${c.name} - ${c.points} điểm): ${c.description}`
+            ).join("\n");
+
+            const fewShotText = buildFewShotExamples();
+            const customRules = document.getElementById("custom-ai-rules").value.trim();
+
+            return `Bạn là chuyên gia hành chính công và quản trị KPI trường học tại Việt Nam.
+Nhiệm vụ của bạn là căn cứ CHÍNH XÁC vào Bảng tiêu chí "nhóm công việc" và các ví dụ tham chiếu đã được phê duyệt để phân loại từng đầu việc vào đúng 1 trong 4 nhóm: N1, N2, N3, hoặc N4.
+
+BẢNG TIÊU CHÍ NHÓM CÔNG VIỆC:
+${criteriaText}
+
+VÍ DỤ THAM CHIẾU TỪ CÁC SHEET ĐÃ HOÀN THIỆN:
+${fewShotText || "(Không có ví dụ bổ sung)"}
+
+${customRules ? `QUY TẮC / GHI CHÚ BỔ SUNG TỪ ĐƠN VỊ:\n${customRules}\n` : ""}
+YÊU CẦU ĐẦU RA:
+- Trả về đúng định dạng JSON mảng các đối tượng theo schema.
+- Giữ nguyên chính xác "id" của từng đầu việc.
+- "group" chỉ được là một trong: "N1", "N2", "N3", "N4".
+- "confidence" chỉ được là một trong: "Cao", "Trung bình", "Cần xem xét".
+- "reason": Giải thích ngắn gọn đúng 1 câu bằng tiếng Việt, nêu rõ căn cứ theo tiêu chí nhóm công việc.`;
+        }
+
+        async function callGeminiBatch(sheetName, tasksBatch) {
+            const activeKey = getActiveApiKey();
+            const activeModel = getActiveModel();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${encodeURIComponent(activeKey)}`;
+
+            const userPayloadText = `Hãy đánh giá và phân loại nhóm công việc (N1, N2, N3, N4) cho các đầu việc thuộc vị trí/sheet "${sheetName}" sau đây:\n` +
+                JSON.stringify(tasksBatch.map(t => ({
+                    id: t.id,
+                    ten_cong_viec: t.name,
+                    truc_cong_viec: t.axis || ""
+                })), null, 2);
+
+            const payload = {
+                contents: [{ parts: [{ text: userPayloadText }] }],
+                systemInstruction: {
+                    parts: [{ text: buildSystemPrompt() }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                id: { type: "STRING" },
+                                group: { type: "STRING", enum: ["N1", "N2", "N3", "N4"] },
+                                confidence: { type: "STRING", enum: ["Cao", "Trung bình", "Cần xem xét"] },
+                                reason: { type: "STRING" }
+                            },
+                            required: ["id", "group", "confidence", "reason"]
+                        }
+                    }
+                }
+            };
+
+            // Exponential backoff retry (1s, 2s, 4s)
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        let apiMsg = `HTTP ${response.status}`;
+                        try {
+                            const errJson = await response.json();
+                            if (errJson?.error?.message) apiMsg = errJson.error.message;
+                        } catch (_) {}
+
+                        // Nếu lỗi thiếu/sai API Key (400/401/403) thì dừng ngay và gợi ý nhập API Key
+                        if (response.status === 400 || response.status === 401 || response.status === 403) {
+                            const authErr = new Error(apiMsg);
+                            authErr.isAuthError = true;
+                            throw authErr;
+                        }
+
+                        if (attempt < delays.length) {
+                            await new Promise(r => setTimeout(r, delays[attempt]));
+                            continue;
+                        }
+                        throw new Error(apiMsg);
+                    }
+
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Phản hồi AI trống");
+
+                    return JSON.parse(text);
+                } catch (err) {
+                    if (err.isAuthError) throw err;
+                    if (attempt < delays.length) {
+                        await new Promise(r => setTimeout(r, delays[attempt]));
+                    } else {
+                        throw err;
+                    }
+                }
+            }
+        }
+
+        function setAIRunningUI(running, title = "", detail = "", pct = 0) {
+            appState.isAIRunning = running;
+            const banner = document.getElementById("ai-progress-banner");
+            document.getElementById("btn-run-sheet-ai").disabled = running;
+            document.getElementById("btn-run-all-ai").disabled = running;
+
+            if (running) {
+                banner.classList.remove("hidden");
+                document.getElementById("ai-progress-title").textContent = title;
+                document.getElementById("ai-progress-detail").textContent = detail;
+                document.getElementById("ai-progress-bar").style.width = `${pct}%`;
+            } else {
+                banner.classList.add("hidden");
+            }
+        }
+
+        function stopAIProcess() {
+            appState.shouldStopAI = true;
+            showToast("Đang dừng tiến trình AI sau lô hiện tại...", "info");
+        }
+
+        async function runAIForSingleTask(sheetName, taskId) {
+            if (appState.isAIRunning) return;
+            const sheet = appState.sheets.find(s => s.name === sheetName);
+            const task = sheet?.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            appState.shouldStopAI = false;
+            setAIRunningUI(true, `Đang đánh giá lại đầu việc #${task.tt} (${sheetName})`, task.name, 45);
+
+            try {
+                const results = await callGeminiBatch(sheetName, [task]);
+                if (results && results.length > 0) {
+                    const res = results[0];
+                    task.group = normalizeGroupCode(res.group) || task.group;
+                    task.confidence = res.confidence || "Cao";
+                    task.reason = res.reason || "";
+                    showToast(`Đã đánh giá lại đầu việc #${task.tt} → ${task.group}`, "success");
+                }
+            } catch (err) {
+                if (err.isAuthError) {
+                    showToast("Chưa có hoặc sai Gemini API Key. Vui lòng nhập API Key để chạy AI trên web ngoài!", "error");
+                    openApiKeyModal();
+                } else {
+                    showToast("Lỗi khi gọi Gemini API: " + err.message, "error");
+                }
+            } finally {
+                saveProgressToStorage();
+                setAIRunningUI(false);
+                renderSidebar();
+                renderActiveSheet();
+            }
+        }
+
+        async function runAIForCurrentSheet() {
+            if (appState.isAIRunning) return;
+            const sheet = getActiveSheet();
+            if (!sheet) return;
+
+            const missingTasks = sheet.tasks.filter(t => !t.group);
+            if (missingTasks.length === 0) {
+                showToast(`Sheet "${sheet.name}" đã hoàn thiện tất cả đầu việc!`, "info");
+                return;
+            }
+
+            await processTasksWithAI([{ sheet, tasks: missingTasks }]);
+        }
+
+        async function runAIForAllIncompleteSheets() {
+            if (appState.isAIRunning) return;
+            const jobs = appState.sheets
+                .map(sheet => ({ sheet, tasks: sheet.tasks.filter(t => !t.group) }))
+                .filter(job => job.tasks.length > 0);
+
+            if (jobs.length === 0) {
+                showToast("Tất cả các sheet trong file đều đã hoàn thiện!", "info");
+                return;
+            }
+
+            await processTasksWithAI(jobs);
+        }
+
+        async function processTasksWithAI(jobs) {
+            appState.shouldStopAI = false;
+            const BATCH_SIZE = 10;
+            const totalTasks = jobs.reduce((sum, j) => sum + j.tasks.length, 0);
+            let processedCount = 0;
+
+            setAIRunningUI(true, "Bắt đầu đánh giá bằng Gemini AI...", `Tổng cộng ${totalTasks} đầu việc cần phân loại`, 5);
+
+            try {
+                for (const job of jobs) {
+                    if (appState.shouldStopAI) break;
+
+                    // Chuyển sang sheet đang xử lý để người dùng theo dõi trực quan
+                    appState.activeSheetName = job.sheet.name;
+                    renderSidebar();
+                    renderActiveSheet();
+
+                    for (let i = 0; i < job.tasks.length; i += BATCH_SIZE) {
+                        if (appState.shouldStopAI) break;
+
+                        const batch = job.tasks.slice(i, i + BATCH_SIZE);
+                        const pct = Math.min(95, Math.round((processedCount / totalTasks) * 100) + 5);
+                        setAIRunningUI(
+                            true,
+                            `AI đang phân tích sheet "${job.sheet.name}"...`,
+                            `Đang xử lý ${processedCount + 1}–${Math.min(processedCount + batch.length, totalTasks)} / ${totalTasks} đầu việc`,
+                            pct
+                        );
+
+                        const results = await callGeminiBatch(job.sheet.name, batch);
+                        const mapRes = new Map(results.map(r => [r.id, r]));
+
+                        batch.forEach(task => {
+                            const res = mapRes.get(task.id);
+                            if (res) {
+                                task.group = normalizeGroupCode(res.group) || task.group;
+                                task.confidence = res.confidence || "Cao";
+                                task.reason = res.reason || "";
+                            }
+                        });
+
+                        processedCount += batch.length;
+                        saveProgressToStorage();
+                        renderSidebar();
+                        renderActiveSheet();
+                    }
+                }
+
+                if (appState.shouldStopAI) {
+                    showToast(`Đã dừng AI. Đã hoàn thành ${processedCount}/${totalTasks} đầu việc.`, "info");
+                } else {
+                    showToast(`Hoàn tất! AI đã đánh giá thành công ${processedCount} đầu việc.`, "success");
+                }
+            } catch (err) {
+                if (err.isAuthError) {
+                    showToast("Chưa có hoặc sai Gemini API Key. Vui lòng nhập API Key để chạy AI trên web ngoài!", "error");
+                    openApiKeyModal();
+                } else {
+                    showToast("Lỗi trong quá trình chạy AI: " + err.message, "error");
+                }
+            } finally {
+                setAIRunningUI(false);
+                renderSidebar();
+                renderActiveSheet();
+            }
+        }
+
+        // =========================================================================
+        // 5. XUẤT FILE EXCEL (.XLSX) & XUẤT BÁO CÁO PDF DẠNG BẢNG BIỂU
+        // =========================================================================
+        function exportOriginalExcel() {
+            try {
+                if (appState.originalWorkbook) {
+                    // Ghi đè đúng ô cột Nhóm công việc trên workbook gốc để giữ nguyên cấu trúc
+                    appState.sheets.forEach(sheet => {
+                        const ws = appState.originalWorkbook.Sheets[sheet.name];
+                        if (!ws) return;
+                        sheet.tasks.forEach(task => {
+                            if (task.rowIndex !== undefined && task.colGroupIndex !== undefined && task.group) {
+                                const cellRef = XLSX.utils.encode_cell({ r: task.rowIndex, c: task.colGroupIndex });
+                                ws[cellRef] = { t: "s", v: task.group };
+                            }
+                        });
+                    });
+
+                    const outName = appState.fileName.replace(/\.xlsx?$/i, "") + "_DA_HOAN_THIEN.xlsx";
+                    XLSX.writeFile(appState.originalWorkbook, outName);
+                    showToast(`Đã xuất file "${outName}" giữ nguyên cấu trúc gốc!`, "success");
+                } else {
+                    // Xuất workbook từ dữ liệu mẫu tích hợp
+                    const wb = XLSX.utils.book_new();
+                    const criteriaRows = [
+                        ["Mã nhóm", "Tên nhóm", "Điểm tối đa", "Mô tả tiêu chí"],
+                        ...appState.criteria.map(c => [c.code, c.name, c.points, c.description])
+                    ];
+                    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(criteriaRows), "nhóm công việc");
+
+                    appState.sheets.forEach(sheet => {
+                        const rows = [
+                            ["TT(*)", "Tên sản phẩm/công việc(*)", "Nhóm sản phẩm/công việc(*)", "Trục sản phẩm/công việc"],
+                            ...sheet.tasks.map(t => [t.tt, t.name, t.group || "", t.axis || ""])
+                        ];
+                        const ws = XLSX.utils.aoa_to_sheet(rows);
+                        ws["!cols"] = [{ wch: 6 }, { wch: 70 }, { wch: 16 }, { wch: 14 }];
+                        XLSX.utils.book_append_sheet(wb, ws, sheet.name.substring(0, 31));
+                    });
+
+                    XLSX.writeFile(wb, "DANH_MUC_KPI_DA_HOAN_THIEN.xlsx");
+                    showToast("Đã xuất file DANH_MUC_KPI_DA_HOAN_THIEN.xlsx!", "success");
+                }
+            } catch (err) {
+                showToast("Lỗi khi xuất Excel: " + err.message, "error");
+            }
+        }
+
+        function exportReportExcel() {
+            try {
+                const wb = XLSX.utils.book_new();
+
+                // Sheet tổng hợp thống kê
+                const summaryRows = [
+                    ["BÁO CÁO TỔNG HỢP ĐÁNH GIÁ NHÓM CÔNG VIỆC KPI BẰNG AI"],
+                    ["Nguồn dữ liệu:", appState.fileName, "Ngày xuất:", new Date().toLocaleString("vi-VN")],
+                    [],
+                    ["Sheet / Vị trí", "Tổng đầu việc", "Đã đánh giá", "Chưa đánh giá", "Nhóm N4", "Nhóm N3", "Nhóm N2", "Nhóm N1"]
+                ];
+
+                appState.sheets.forEach(sheet => {
+                    const total = sheet.tasks.length;
+                    const done = sheet.tasks.filter(t => !!t.group).length;
+                    const counts = { N4: 0, N3: 0, N2: 0, N1: 0 };
+                    sheet.tasks.forEach(t => { if (counts[t.group] !== undefined) counts[t.group]++; });
+                    summaryRows.push([sheet.name, total, done, total - done, counts.N4, counts.N3, counts.N2, counts.N1]);
+                });
+
+                const wsSum = XLSX.utils.aoa_to_sheet(summaryRows);
+                wsSum["!cols"] = [{ wch: 20 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }];
+                XLSX.utils.book_append_sheet(wb, wsSum, "Tong_hop_AI");
+
+                // Chi tiết từng sheet kèm lý do AI
+                appState.sheets.forEach(sheet => {
+                    const rows = [
+                        ["TT", "Tên sản phẩm / công việc", "Trục công việc", "Nhóm đánh giá", "Độ tin cậy AI", "Lý do AI phân tích"],
+                        ...sheet.tasks.map(t => [t.tt, t.name, t.axis || "", t.group || "", t.confidence || "", t.reason || ""])
+                    ];
+                    const ws = XLSX.utils.aoa_to_sheet(rows);
+                    ws["!cols"] = [{ wch: 6 }, { wch: 60 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 55 }];
+                    XLSX.utils.book_append_sheet(wb, ws, sheet.name.substring(0, 31));
+                });
+
+                XLSX.writeFile(wb, "BAO_CAO_AI_DANH_GIA_KPI.xlsx");
+                showToast("Đã xuất báo cáo Excel kèm giải thích AI!", "success");
+            } catch (err) {
+                showToast("Lỗi khi xuất báo cáo Excel: " + err.message, "error");
+            }
+        }
+
+        function openPdfExportModal() {
+            const activeSheet = getActiveSheet();
+            const label = document.getElementById("pdf-current-sheet-name");
+            if (label && activeSheet) {
+                label.textContent = activeSheet.name;
+            }
+            const modal = document.getElementById("pdf-export-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closePdfExportModal() {
+            const modal = document.getElementById("pdf-export-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function getPdfGroupBadge(group) {
+            const map = {
+                N4: { fill: "#f3e8ff", color: "#6b21a8" },
+                N3: { fill: "#dbeafe", color: "#1d4ed8" },
+                N2: { fill: "#d1fae5", color: "#047857" },
+                N1: { fill: "#fef3c7", color: "#b45309" }
+            };
+            const st = map[group];
+            if (!st) {
+                return { text: "Chưa gán", alignment: "center", color: "#94a3b8", italics: true, fontSize: 8.5 };
+            }
+            return { text: group, alignment: "center", bold: true, color: st.color, fillColor: st.fill, fontSize: 9 };
+        }
+
+        function confirmExportReportPDF() {
+            if (typeof pdfMake === "undefined") {
+                showToast("Thư viện xuất PDF đang tải, vui lòng thử lại sau giây lát!", "error");
+                return;
+            }
+
+            try {
+                const scopeEl = document.querySelector('input[name="pdf-scope"]:checked');
+                const scope = scopeEl ? scopeEl.value : "CURRENT";
+                const includeCriteria = document.getElementById("pdf-include-criteria").checked;
+
+                const targetSheets = scope === "ALL" ? appState.sheets : [getActiveSheet()].filter(Boolean);
+                if (targetSheets.length === 0) {
+                    showToast("Không có dữ liệu sheet để xuất PDF.", "error");
+                    return;
+                }
+
+                const nowStr = new Date().toLocaleString("vi-VN");
+                const content = [
+                    {
+                        text: "BÁO CÁO ĐÁNH GIÁ & PHÂN LOẠI NHÓM CÔNG VIỆC KPI BẰNG AI",
+                        style: "docTitle",
+                        alignment: "center",
+                        margin: [0, 0, 0, 4]
+                    },
+                    {
+                        text: `Nguồn dữ liệu: ${appState.fileName}   |   Thời gian xuất: ${nowStr}`,
+                        style: "docSubtitle",
+                        alignment: "center",
+                        margin: [0, 0, 0, 14]
+                    }
+                ];
+
+                // 1. Bảng tiêu chí nhóm công việc (nếu chọn)
+                if (includeCriteria) {
+                    content.push({ text: "I. BẢNG TIÊU CHÍ PHÂN LOẠI NHÓM CÔNG VIỆC (N4 – N1)", style: "sectionTitle", margin: [0, 0, 0, 6] });
+                    const criteriaBody = [
+                        [
+                            { text: "Mã", style: "tableHeader", alignment: "center" },
+                            { text: "Tên nhóm", style: "tableHeader", alignment: "center" },
+                            { text: "Điểm tối đa", style: "tableHeader", alignment: "center" },
+                            { text: "Mô tả tiêu chí đánh giá", style: "tableHeader" }
+                        ],
+                        ...appState.criteria.map(c => [
+                            getPdfGroupBadge(c.code),
+                            { text: c.name, alignment: "center", bold: true, fontSize: 8.5 },
+                            { text: `${c.points} điểm`, alignment: "center", fontSize: 8.5 },
+                            { text: c.description, fontSize: 8.5 }
+                        ])
+                    ];
+                    content.push({
+                        table: {
+                            headerRows: 1,
+                            widths: [38, 62, 62, "*"],
+                            body: criteriaBody
+                        },
+                        layout: {
+                            fillColor: (rowIndex) => rowIndex === 0 ? "#1e3a8a" : (rowIndex % 2 === 0 ? "#f8fafc" : null),
+                            hLineColor: () => "#cbd5e1",
+                            vLineColor: () => "#cbd5e1",
+                            paddingLeft: () => 5,
+                            paddingRight: () => 5,
+                            paddingTop: () => 4,
+                            paddingBottom: () => 4
+                        },
+                        margin: [0, 0, 0, 14]
+                    });
+                }
+
+                // 2. Bảng thống kê tổng hợp theo sheet
+                content.push({
+                    text: `${includeCriteria ? "II" : "I"}. BẢNG THỐNG KÊ TỔNG HỢP PHÂN BỐ NHÓM CÔNG VIỆC`,
+                    style: "sectionTitle",
+                    margin: [0, 0, 0, 6]
+                });
+
+                let grandTotal = 0, grandDone = 0, gN4 = 0, gN3 = 0, gN2 = 0, gN1 = 0;
+                const summaryBody = [
+                    [
+                        { text: "Sheet / Vị trí", style: "tableHeader" },
+                        { text: "Tổng việc", style: "tableHeader", alignment: "center" },
+                        { text: "Đã đánh giá", style: "tableHeader", alignment: "center" },
+                        { text: "Chưa đánh giá", style: "tableHeader", alignment: "center" },
+                        { text: "N4 (200đ)", style: "tableHeader", alignment: "center" },
+                        { text: "N3 (150đ)", style: "tableHeader", alignment: "center" },
+                        { text: "N2 (120đ)", style: "tableHeader", alignment: "center" },
+                        { text: "N1 (100đ)", style: "tableHeader", alignment: "center" }
+                    ]
+                ];
+
+                targetSheets.forEach(sheet => {
+                    const total = sheet.tasks.length;
+                    const done = sheet.tasks.filter(t => !!t.group).length;
+                    const c = { N4: 0, N3: 0, N2: 0, N1: 0 };
+                    sheet.tasks.forEach(t => { if (c[t.group] !== undefined) c[t.group]++; });
+                    grandTotal += total; grandDone += done;
+                    gN4 += c.N4; gN3 += c.N3; gN2 += c.N2; gN1 += c.N1;
+
+                    summaryBody.push([
+                        { text: sheet.name, bold: true, fontSize: 8.5 },
+                        { text: String(total), alignment: "center", fontSize: 8.5 },
+                        { text: String(done), alignment: "center", color: "#047857", bold: true, fontSize: 8.5 },
+                        { text: String(total - done), alignment: "center", color: total - done > 0 ? "#b45309" : "#64748b", fontSize: 8.5 },
+                        { text: String(c.N4), alignment: "center", fontSize: 8.5 },
+                        { text: String(c.N3), alignment: "center", fontSize: 8.5 },
+                        { text: String(c.N2), alignment: "center", fontSize: 8.5 },
+                        { text: String(c.N1), alignment: "center", fontSize: 8.5 }
+                    ]);
+                });
+
+                if (targetSheets.length > 1) {
+                    summaryBody.push([
+                        { text: "TỔNG CỘNG", bold: true, fillColor: "#e2e8f0", fontSize: 8.5 },
+                        { text: String(grandTotal), alignment: "center", bold: true, fillColor: "#e2e8f0", fontSize: 8.5 },
+                        { text: String(grandDone), alignment: "center", bold: true, color: "#047857", fillColor: "#e2e8f0", fontSize: 8.5 },
+                        { text: String(grandTotal - grandDone), alignment: "center", bold: true, color: "#b45309", fillColor: "#e2e8f0", fontSize: 8.5 },
+                        { text: String(gN4), alignment: "center", bold: true, fillColor: "#e2e8f0", fontSize: 8.5 },
+                        { text: String(gN3), alignment: "center", bold: true, fillColor: "#e2e8f0", fontSize: 8.5 },
+                        { text: String(gN2), alignment: "center", bold: true, fillColor: "#e2e8f0", fontSize: 8.5 },
+                        { text: String(gN1), alignment: "center", bold: true, fillColor: "#e2e8f0", fontSize: 8.5 }
+                    ]);
+                }
+
+                content.push({
+                    table: {
+                        headerRows: 1,
+                        widths: ["*", 55, 65, 70, 55, 55, 55, 55],
+                        body: summaryBody
+                    },
+                    layout: {
+                        fillColor: (rowIndex) => rowIndex === 0 ? "#1e3a8a" : (rowIndex % 2 === 0 ? "#f8fafc" : null),
+                        hLineColor: () => "#cbd5e1",
+                        vLineColor: () => "#cbd5e1",
+                        paddingLeft: () => 5,
+                        paddingRight: () => 5,
+                        paddingTop: () => 4,
+                        paddingBottom: () => 4
+                    },
+                    margin: [0, 0, 0, 14]
+                });
+
+                // 3. Bảng chi tiết từng sheet
+                const detailSectionNum = includeCriteria ? "III" : "II";
+                content.push({
+                    text: `${detailSectionNum}. CHI TIẾT ĐÁNH GIÁ ĐẦU VIỆC THEO TỪNG SHEET`,
+                    style: "sectionTitle",
+                    margin: [0, 0, 0, 6]
+                });
+
+                targetSheets.forEach((sheet, idx) => {
+                    content.push({
+                        text: `${idx + 1}. Sheet: ${sheet.name} (${sheet.tasks.length} đầu việc)`,
+                        style: "sheetSubTitle",
+                        margin: [0, idx === 0 ? 2 : 10, 0, 5]
+                    });
+
+                    const taskBody = [
+                        [
+                            { text: "TT", style: "tableHeader", alignment: "center" },
+                            { text: "Tên sản phẩm / công việc", style: "tableHeader" },
+                            { text: "Trục CV", style: "tableHeader", alignment: "center" },
+                            { text: "Nhóm", style: "tableHeader", alignment: "center" },
+                            { text: "Tin cậy", style: "tableHeader", alignment: "center" },
+                            { text: "Lý do AI phân tích", style: "tableHeader" }
+                        ],
+                        ...sheet.tasks.map(t => [
+                            { text: String(t.tt || ""), alignment: "center", fontSize: 8.5, color: "#475569" },
+                            { text: t.name || "", fontSize: 8.5 },
+                            { text: t.axis || "—", alignment: "center", fontSize: 8, color: "#475569" },
+                            getPdfGroupBadge(t.group),
+                            { text: t.confidence || "—", alignment: "center", fontSize: 8, color: "#475569" },
+                            { text: t.reason || "Chưa có phân tích", fontSize: 8, color: t.reason ? "#334155" : "#94a3b8", italics: !t.reason }
+                        ])
+                    ];
+
+                    content.push({
+                        table: {
+                            headerRows: 1,
+                            dontBreakRows: true,
+                            widths: [24, "*", 52, 44, 52, 230],
+                            body: taskBody
+                        },
+                        layout: {
+                            fillColor: (rowIndex) => rowIndex === 0 ? "#1e3a8a" : (rowIndex % 2 === 0 ? "#f8fafc" : null),
+                            hLineColor: () => "#cbd5e1",
+                            vLineColor: () => "#cbd5e1",
+                            paddingLeft: () => 5,
+                            paddingRight: () => 5,
+                            paddingTop: () => 4,
+                            paddingBottom: () => 4
+                        },
+                        margin: [0, 0, 0, 8]
+                    });
+                });
+
+                const docDefinition = {
+                    pageSize: "A4",
+                    pageOrientation: "landscape",
+                    pageMargins: [24, 28, 24, 30],
+                    footer: (currentPage, pageCount) => ({
+                        columns: [
+                            { text: "Trợ lý AI Đánh giá & Phân loại Nhóm Công việc KPI", fontSize: 8, color: "#64748b", margin: [24, 6, 0, 0] },
+                            { text: `Trang ${currentPage} / ${pageCount}`, alignment: "right", fontSize: 8, color: "#64748b", margin: [0, 6, 24, 0] }
+                        ]
+                    }),
+                    content,
+                    styles: {
+                        docTitle: { fontSize: 13, bold: true, color: "#0f172a" },
+                        docSubtitle: { fontSize: 8.5, color: "#475569", italics: true },
+                        sectionTitle: { fontSize: 10, bold: true, color: "#1e3a8a" },
+                        sheetSubTitle: { fontSize: 9.5, bold: true, color: "#0f172a" },
+                        tableHeader: { fontSize: 8.5, bold: true, color: "#ffffff" }
+                    },
+                    defaultStyle: { font: "Roboto" }
+                };
+
+                const pdfName = scope === "ALL"
+                    ? "BAO_CAO_AI_KPI_TOAN_BO.pdf"
+                    : `BAO_CAO_AI_KPI_${targetSheets[0].name.replace(/\s+/g, "_")}.pdf`;
+
+                pdfMake.createPdf(docDefinition).download(pdfName);
+                closePdfExportModal();
+                showToast(`Đang tải xuống báo cáo PDF "${pdfName}"!`, "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Lỗi khi tạo file PDF: " + err.message, "error");
+            }
+        }
+
+        // =========================================================================
+        // 6. MODAL TIÊU CHÍ, CÀI ĐẶT API KEY & TIỆN ÍCH GIAO DIỆN
+        // =========================================================================
+        function getActiveApiKey() {
+            try {
+                const saved = localStorage.getItem(API_KEY_STORAGE);
+                return saved ? saved.trim() : apiKey;
+            } catch (_) {
+                return apiKey;
+            }
+        }
+
+        function getActiveModel() {
+            try {
+                return localStorage.getItem(MODEL_STORAGE) || GEMINI_MODEL;
+            } catch (_) {
+                return GEMINI_MODEL;
+            }
+        }
+
+        function updateApiKeyStatusUI() {
+            const dot = document.getElementById("api-key-status-dot");
+            const label = document.getElementById("api-key-btn-label");
+            if (!dot || !label) return;
+
+            const savedKey = getActiveApiKey();
+            if (savedKey) {
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+                label.textContent = "Đã có Key";
+            } else {
+                dot.className = "w-2 h-2 rounded-full bg-amber-500";
+                label.textContent = "API Key";
+            }
+        }
+
+        function openApiKeyModal() {
+            const input = document.getElementById("input-gemini-apikey");
+            const select = document.getElementById("select-gemini-model");
+            input.value = getActiveApiKey();
+            input.type = "password";
+            document.getElementById("btn-toggle-key-vis").textContent = "Hiện";
+            select.value = getActiveModel();
+
+            const modal = document.getElementById("apikey-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeApiKeyModal() {
+            const modal = document.getElementById("apikey-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById("input-gemini-apikey");
+            const btn = document.getElementById("btn-toggle-key-vis");
+            if (input.type === "password") {
+                input.type = "text";
+                btn.textContent = "Ẩn";
+            } else {
+                input.type = "password";
+                btn.textContent = "Hiện";
+            }
+        }
+
+        function saveApiKeySettings() {
+            const keyVal = document.getElementById("input-gemini-apikey").value.trim();
+            const modelVal = document.getElementById("select-gemini-model").value;
+            try {
+                if (keyVal) localStorage.setItem(API_KEY_STORAGE, keyVal);
+                else localStorage.removeItem(API_KEY_STORAGE);
+                localStorage.setItem(MODEL_STORAGE, modelVal);
+            } catch (_) {}
+
+            updateApiKeyStatusUI();
+            closeApiKeyModal();
+            showToast(keyVal ? "Đã lưu Gemini API Key! Bạn có thể chạy AI ngay bây giờ." : "Đã lưu mô hình AI (dùng chế độ mặc định).", "success");
+        }
+
+        function clearApiKeySettings() {
+            try {
+                localStorage.removeItem(API_KEY_STORAGE);
+            } catch (_) {}
+            document.getElementById("input-gemini-apikey").value = "";
+            updateApiKeyStatusUI();
+            showToast("Đã xóa Gemini API Key khỏi trình duyệt.", "info");
+        }
+
+        function openCriteriaModal() {
+            const body = document.getElementById("criteria-modal-body");
+            body.innerHTML = appState.criteria.map((c, idx) => {
+                const st = GROUP_STYLES[c.code] || GROUP_STYLES.N1;
+                return `
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${st.bg} ${st.text} ${st.border}">${c.code}</span>
+                                <span class="text-sm font-bold text-slate-800">${escapeHtml(c.name)}</span>
+                            </div>
+                            <span class="text-xs font-semibold text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200">${c.points} điểm tối đa</span>
+                        </div>
+                        <textarea id="criteria-desc-${idx}" rows="3" class="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500">${escapeHtml(c.description)}</textarea>
+                    </div>
+                `;
+            }).join("");
+
+            const modal = document.getElementById("criteria-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeCriteriaModal() {
+            const modal = document.getElementById("criteria-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function saveCriteriaFromModal() {
+            appState.criteria.forEach((c, idx) => {
+                const el = document.getElementById(`criteria-desc-${idx}`);
+                if (el) c.description = el.value.trim();
+            });
+            saveProgressToStorage();
+            closeCriteriaModal();
+            showToast("Đã cập nhật tiêu chí nhóm công việc cho AI!", "success");
+        }
+
+        function toggleCustomRules() {
+            const panel = document.getElementById("custom-rules-panel");
+            const chevron = document.getElementById("rules-chevron");
+            panel.classList.toggle("hidden");
+            chevron.classList.toggle("rotate-180");
+        }
+
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById("sidebar");
+            const overlay = document.getElementById("sidebar-overlay");
+            if (open) {
+                sidebar.classList.remove("-translate-x-full");
+                overlay.classList.remove("hidden");
+            } else {
+                sidebar.classList.add("-translate-x-full");
+                overlay.classList.add("hidden");
+            }
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            const colors = {
+                success: "bg-emerald-600 text-white",
+                error: "bg-rose-600 text-white",
+                info: "bg-slate-800 text-white"
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center justify-between gap-3 fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transition = "opacity 0.3s";
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function escapeJs(str) {
+            return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        }
+    </script>
+</body>
+</html>
