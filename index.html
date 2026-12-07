@@ -156,8 +156,15 @@
                             <h2 id="active-sheet-title" class="text-base lg:text-lg font-bold text-slate-900 truncate">Sheet: TPCM</h2>
                             <span id="active-sheet-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">Chưa hoàn thiện</span>
                         </div>
-                <!-- Các nút xuất file Excel & PDF -->
+                    </div>
+                </div>
+                <!-- Các nút cấu hình AI & xuất file Excel / PDF -->
                 <div class="flex items-center gap-2 flex-wrap">
+                    <button id="btn-api-settings" onclick="openApiKeyModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-blue-50 hover:border-blue-300 transition-all shadow-xs" title="Cấu hình Gemini API Key (cần thiết khi chạy trên GitHub Pages)">
+                        <span id="api-key-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                        <span id="api-key-btn-label" class="hidden sm:inline">API Key</span>
+                    </button>
                     <button onclick="openPdfExportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-sm" title="Xuất báo cáo AI định dạng PDF theo dạng bảng biểu">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                         <span>Xuất báo cáo PDF</span>
@@ -393,69 +400,69 @@
         </div>
     </div>
 
+    <!-- MODAL CẤU HÌNH GEMINI API KEY (CHO GITHUB PAGES / WEB ĐỘC LẬP) -->
+    <div id="apikey-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Cài đặt Gemini API Key</h3>
+                        <p class="text-[11px] text-slate-500">Cần thiết khi chạy trên GitHub Pages hoặc máy tính cá nhân</p>
+                    </div>
+                </div>
+                <button onclick="closeApiKeyModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1.5">
+                    <p class="font-semibold">Hướng dẫn lấy API Key miễn phí từ Google AI Studio:</p>
+                    <ol class="list-decimal list-inside space-y-0.5 text-[11px] text-blue-800">
+                        <li>Truy cập <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold hover:text-blue-600">Google AI Studio (aistudio.google.com/app/apikey)</a> và đăng nhập Gmail.</li>
+                        <li>Nhấn <strong>Create API key</strong> để tạo khóa mới và sao chép.</li>
+                        <li>Dán khóa vào ô bên dưới rồi nhấn <strong>Lưu cấu hình</strong>.</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <label for="input-gemini-apikey" class="block text-xs font-semibold text-slate-700 mb-1.5">Gemini API Key</label>
+                    <div class="relative">
+                        <input type="password" id="input-gemini-apikey" placeholder="AIzaSy..." class="w-full pr-20 pl-3 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 font-mono">
+                        <button type="button" onclick="toggleApiKeyVisibility()" id="btn-toggle-key-vis" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100">Hiện</button>
+                    </div>
+                    <p class="mt-1.5 text-[11px] text-slate-500">Khóa chỉ được lưu cục bộ trên trình duyệt của bạn (<code>localStorage</code>), không gửi tới máy chủ trung gian nào.</p>
+                </div>
+
+                <div>
+                    <label for="select-gemini-model" class="block text-xs font-semibold text-slate-700 mb-1.5">Mô hình AI (Model)</label>
+                    <select id="select-gemini-model" class="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500">
+                        <option value="gemini-3-flash-preview">gemini-3-flash-preview (Mặc định - Nhanh & Chính xác)</option>
+                        <option value="gemini-2.5-flash">gemini-2.5-flash (Dự phòng ổn định)</option>
+                        <option value="gemini-2.0-flash">gemini-2.0-flash (Tương thích rộng)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                <button onclick="clearApiKeySettings()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors">Xóa khóa đã lưu</button>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeApiKeyModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70">Đóng</button>
+                    <button onclick="saveApiKeySettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Lưu cấu hình</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         // =========================================================================
         // 1. CẤU HÌNH & TRẠNG THÁI ỨNG DỤNG
         // =========================================================================
-        const apiKey = ""; // Canvas tự động cung cấp API key khi chạy
+        const apiKey = ""; // Canvas tự động cung cấp API key khi chạy; trên GitHub Pages lấy từ localStorage
         const GEMINI_MODEL = "gemini-3-flash-preview";
-
-        const GROUP_STYLES = {
-            N4: { bg: "bg-purple-100", text: "text-purple-800", border: "border-purple-300", active: "bg-purple-600 text-white border-purple-600 shadow-xs" },
-            N3: { bg: "bg-blue-100", text: "text-blue-800", border: "border-blue-300", active: "bg-blue-600 text-white border-blue-600 shadow-xs" },
-            N2: { bg: "bg-emerald-100", text: "text-emerald-800", border: "border-emerald-300", active: "bg-emerald-600 text-white border-emerald-600 shadow-xs" },
-            N1: { bg: "bg-amber-100", text: "text-amber-800", border: "border-amber-300", active: "bg-amber-500 text-white border-amber-500 shadow-xs" }
-        };
-
-        // Tiêu chí mặc định từ sheet "nhóm công việc"
-        const DEFAULT_CRITERIA = [
-            {
-                code: "N4",
-                name: "Nhóm 4",
-                points: 200,
-                description: "Công việc có tính chất nghiên cứu, xây dựng văn bản quy phạm pháp luật, có tính mới, phải nghiên cứu nhiều tài liệu, văn bản quy phạm pháp luật khác nhau để thực hiện, phải tổng hợp, đúc kết từ thực tiễn, có liên quan đến nhiều lĩnh vực, ngành, có nhiều bên tham gia, phạm vi áp dụng trong toàn tỉnh (đối với sở, ban, ngành tỉnh), địa phương (đối với xã, phường)."
-            },
-            {
-                code: "N3",
-                name: "Nhóm 3",
-                points: 150,
-                description: "Các công việc có tính chất nghiên cứu, xây dựng kế hoạch, báo cáo chuyên đề về một lĩnh vực chuyên môn cụ thể; những công việc chuyên môn nghiệp vụ phát sinh nhiều tình huống tương đối khác nhau, chưa có quy định hướng dẫn cụ thể, đòi hỏi người thực hiện phải có kinh nghiệm và hiểu biết chuyên môn sâu, có khả năng tư duy tổng hợp mới làm được."
-            },
-            {
-                code: "N2",
-                name: "Nhóm 2",
-                points: 120,
-                description: "Các công việc có tính chất chuyên môn nghiệp vụ diễn ra thường xuyên, đã có quy định, quy trình hướng dẫn. Khi thực hiện cần tổng hợp số liệu viết báo cáo/ phân tích/ giải trình, đòi hỏi người thực hiện phải có kinh nghiệm và hiểu biết chuyên môn nghiệp vụ nhất định mới làm được."
-            },
-            {
-                code: "N1",
-                name: "Nhóm 1",
-                points: 100,
-                description: "Các công việc có tính chất đơn giản, thường xuyên lặp lại, có biểu mẫu hướng dẫn; hoặc các công việc có tính chất bổ trợ phục vụ."
-            }
-        ];
-
-        // Dữ liệu mẫu tích hợp sẵn (Quick Start)
-        function parseRawLines(prefix, rawText) {
-            return rawText
-                .trim()
-                .split("\n")
-                .map(line => line.trim())
-                .filter(Boolean)
-                .map((line, idx) => {
-                    const parts = line.split("|");
-                    const tt = (parts[0] || String(idx + 1)).trim();
-                    const axis = (parts[1] || "").trim();
-                    const name = parts.slice(2).join("|").trim();
-                    return {
-                        id: `${prefix}-${tt}`,
-                        tt,
-                        name,
-                        axis,
-                        group: "",
-                        confidence: "",
-                        reason: ""
-                    };
+        const API_KEY_STORAGE = "kpi_ai_gemini_api_key";
+        const MODEL_STORAGE = "kpi_ai_gemini_model";
                 });
         }
 
@@ -786,6 +793,7 @@
 
         window.onload = function () {
             setupDragAndDrop();
+            updateApiKeyStatusUI();
             if (loadProgressFromStorage()) {
                 document.getElementById("current-filename").textContent = appState.fileName;
                 document.getElementById("mode-dot").className = `w-2 h-2 rounded-full ${appState.isDemoMode ? "bg-amber-500" : "bg-emerald-500"} shrink-0`;
@@ -1306,7 +1314,9 @@ YÊU CẦU ĐẦU RA:
         }
 
         async function callGeminiBatch(sheetName, tasksBatch) {
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+            const activeKey = getActiveApiKey();
+            const activeModel = getActiveModel();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${encodeURIComponent(activeKey)}`;
 
             const userPayloadText = `Hãy đánh giá và phân loại nhóm công việc (N1, N2, N3, N4) cho các đầu việc thuộc vị trí/sheet "${sheetName}" sau đây:\n` +
                 JSON.stringify(tasksBatch.map(t => ({
@@ -1349,11 +1359,24 @@ YÊU CẦU ĐẦU RA:
                     });
 
                     if (!response.ok) {
+                        let apiMsg = `HTTP ${response.status}`;
+                        try {
+                            const errJson = await response.json();
+                            if (errJson?.error?.message) apiMsg = errJson.error.message;
+                        } catch (_) {}
+
+                        // Nếu lỗi thiếu/sai API Key (400/401/403) thì dừng ngay và gợi ý nhập API Key
+                        if (response.status === 400 || response.status === 401 || response.status === 403) {
+                            const authErr = new Error(apiMsg);
+                            authErr.isAuthError = true;
+                            throw authErr;
+                        }
+
                         if (attempt < delays.length) {
                             await new Promise(r => setTimeout(r, delays[attempt]));
                             continue;
                         }
-                        throw new Error(`HTTP ${response.status}`);
+                        throw new Error(apiMsg);
                     }
 
                     const result = await response.json();
@@ -1362,6 +1385,7 @@ YÊU CẦU ĐẦU RA:
 
                     return JSON.parse(text);
                 } catch (err) {
+                    if (err.isAuthError) throw err;
                     if (attempt < delays.length) {
                         await new Promise(r => setTimeout(r, delays[attempt]));
                     } else {
@@ -1411,7 +1435,12 @@ YÊU CẦU ĐẦU RA:
                     showToast(`Đã đánh giá lại đầu việc #${task.tt} → ${task.group}`, "success");
                 }
             } catch (err) {
-                showToast("Lỗi khi gọi Gemini API: " + err.message, "error");
+                if (err.isAuthError) {
+                    showToast("Chưa có hoặc sai Gemini API Key. Vui lòng nhập API Key để chạy AI trên web ngoài!", "error");
+                    openApiKeyModal();
+                } else {
+                    showToast("Lỗi khi gọi Gemini API: " + err.message, "error");
+                }
             } finally {
                 saveProgressToStorage();
                 setAIRunningUI(false);
@@ -1502,7 +1531,12 @@ YÊU CẦU ĐẦU RA:
                     showToast(`Hoàn tất! AI đã đánh giá thành công ${processedCount} đầu việc.`, "success");
                 }
             } catch (err) {
-                showToast("Lỗi trong quá trình chạy AI: " + err.message, "error");
+                if (err.isAuthError) {
+                    showToast("Chưa có hoặc sai Gemini API Key. Vui lòng nhập API Key để chạy AI trên web ngoài!", "error");
+                    openApiKeyModal();
+                } else {
+                    showToast("Lỗi trong quá trình chạy AI: " + err.message, "error");
+                }
             } finally {
                 setAIRunningUI(false);
                 renderSidebar();
@@ -1511,414 +1545,94 @@ YÊU CẦU ĐẦU RA:
         }
 
         // =========================================================================
-        // 5. XUẤT FILE EXCEL (.XLSX)
+        // 6. MODAL TIÊU CHÍ, CÀI ĐẶT API KEY & TIỆN ÍCH GIAO DIỆN
         // =========================================================================
-        function exportOriginalExcel() {
+        function getActiveApiKey() {
             try {
-                if (appState.originalWorkbook && !appState.isDemoMode) {
-                    // Ghi đè chính xác giá trị nhóm công việc vào workbook gốc
-                    const wb = appState.originalWorkbook;
-                    appState.sheets.forEach(sheet => {
-                        const ws = wb.Sheets[sheet.name];
-                        if (!ws) return;
-                        sheet.tasks.forEach(task => {
-                            if (task.rowIndex !== undefined && task.colGroupIndex !== undefined && task.group) {
-                                const cellRef = XLSX.utils.encode_cell({ r: task.rowIndex, c: task.colGroupIndex });
-                                if (!ws[cellRef]) {
-                                    ws[cellRef] = { t: "s", v: task.group };
-                                } else {
-                                    ws[cellRef].t = "s";
-                                    ws[cellRef].v = task.group;
-                                }
-                            }
-                        });
-                    });
-                    XLSX.writeFile(wb, "DANH_MUC_KPI_DA_HOAN_THIEN.xlsx");
-                    showToast("Đã xuất file DANH_MUC_KPI_DA_HOAN_THIEN.xlsx giữ nguyên cấu trúc gốc!", "success");
-                } else {
-                    // Chế độ mẫu: tạo workbook đầy đủ các sheet
-                    const wb = XLSX.utils.book_new();
-                    // Sheet tiêu chí
-                    const criteriaRows = [
-                        ["Mã nhóm", "Tên nhóm", "Điểm tối đa", "Mô tả tiêu chí"],
-                        ...appState.criteria.map(c => [c.code, c.name, c.points, c.description])
-                    ];
-                    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(criteriaRows), "nhóm công việc");
-
-                    // Các sheet công việc
-                    appState.sheets.forEach(sheet => {
-                        const rows = [
-                            ["TT", "Tên sản phẩm/công việc", "Trục công việc", "Nhóm sản phẩm/công việc(*)"],
-                            ...sheet.tasks.map(t => [t.tt, t.name, t.axis, t.group])
-                        ];
-                        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), sheet.name.substring(0, 31));
-                    });
-                    XLSX.writeFile(wb, "DANH_MUC_KPI_DA_HOAN_THIEN.xlsx");
-                    showToast("Đã xuất file DANH_MUC_KPI_DA_HOAN_THIEN.xlsx!", "success");
-                }
-            } catch (err) {
-                showToast("Lỗi khi xuất file Excel: " + err.message, "error");
+                const saved = localStorage.getItem(API_KEY_STORAGE);
+                return saved ? saved.trim() : apiKey;
+            } catch (_) {
+                return apiKey;
             }
         }
 
-        function exportReportExcel() {
+        function getActiveModel() {
             try {
-                const wb = XLSX.utils.book_new();
-                const summaryRows = [
-                    ["Sheet / Vị trí", "TT", "Tên sản phẩm/công việc", "Trục công việc", "Nhóm công việc", "Độ tin cậy AI", "Lý do AI đánh giá"]
-                ];
-
-                appState.sheets.forEach(sheet => {
-                    sheet.tasks.forEach(t => {
-                        summaryRows.push([
-                            sheet.name,
-                            t.tt,
-                            t.name,
-                            t.axis || "",
-                            t.group || "Chưa đánh giá",
-                            t.confidence || "",
-                            t.reason || ""
-                        ]);
-                    });
-                });
-
-                const ws = XLSX.utils.aoa_to_sheet(summaryRows);
-                ws["!cols"] = [
-                    { wch: 15 }, { wch: 6 }, { wch: 50 }, { wch: 20 }, { wch: 14 }, { wch: 14 }, { wch: 55 }
-                ];
-                XLSX.utils.book_append_sheet(wb, ws, "Bao_Cao_AI_KPI");
-                XLSX.writeFile(wb, "BAO_CAO_AI_DANH_GIA_KPI.xlsx");
-                showToast("Đã xuất file báo cáo tổng hợp BAO_CAO_AI_DANH_GIA_KPI.xlsx!", "success");
-            } catch (err) {
-                showToast("Lỗi khi xuất báo cáo: " + err.message, "error");
+                return localStorage.getItem(MODEL_STORAGE) || GEMINI_MODEL;
+            } catch (_) {
+                return GEMINI_MODEL;
             }
         }
 
-        // =========================================================================
-        // 5B. XUẤT BÁO CÁO AI DẠNG BẢNG BIỂU PDF (PDFMAKE - HỖ TRỢ TIẾNG VIỆT)
-        // =========================================================================
-        function openPdfExportModal() {
-            const sheet = getActiveSheet();
-            document.getElementById("pdf-current-sheet-name").textContent = sheet ? sheet.name : "";
-            const modal = document.getElementById("pdf-export-modal");
+        function updateApiKeyStatusUI() {
+            const dot = document.getElementById("api-key-status-dot");
+            const label = document.getElementById("api-key-btn-label");
+            if (!dot || !label) return;
+
+            const savedKey = getActiveApiKey();
+            if (savedKey) {
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+                label.textContent = "Đã có Key";
+            } else {
+                dot.className = "w-2 h-2 rounded-full bg-amber-500";
+                label.textContent = "API Key";
+            }
+        }
+
+        function openApiKeyModal() {
+            const input = document.getElementById("input-gemini-apikey");
+            const select = document.getElementById("select-gemini-model");
+            input.value = getActiveApiKey();
+            input.type = "password";
+            document.getElementById("btn-toggle-key-vis").textContent = "Hiện";
+            select.value = getActiveModel();
+
+            const modal = document.getElementById("apikey-modal");
             modal.classList.remove("hidden");
             modal.classList.add("flex");
         }
 
-        function closePdfExportModal() {
-            const modal = document.getElementById("pdf-export-modal");
+        function closeApiKeyModal() {
+            const modal = document.getElementById("apikey-modal");
             modal.classList.add("hidden");
             modal.classList.remove("flex");
         }
 
-        function getPdfGroupColor(group) {
-            switch (group) {
-                case "N4": return { fillColor: "#f3e8ff", color: "#6b21a8" };
-                case "N3": return { fillColor: "#dbeafe", color: "#1e40af" };
-                case "N2": return { fillColor: "#d1fae5", color: "#065f46" };
-                case "N1": return { fillColor: "#fef3c7", color: "#92400e" };
-                default: return { fillColor: "#f1f5f9", color: "#64748b" };
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById("input-gemini-apikey");
+            const btn = document.getElementById("btn-toggle-key-vis");
+            if (input.type === "password") {
+                input.type = "text";
+                btn.textContent = "Ẩn";
+            } else {
+                input.type = "password";
+                btn.textContent = "Hiện";
             }
         }
 
-        function confirmExportReportPDF() {
-            const scope = document.querySelector('input[name="pdf-scope"]:checked')?.value || "CURRENT";
-            const includeCriteria = document.getElementById("pdf-include-criteria")?.checked ?? true;
-            closePdfExportModal();
-
-            const targetSheets = scope === "ALL" ? appState.sheets : [getActiveSheet()].filter(Boolean);
-            if (targetSheets.length === 0) {
-                showToast("Không có dữ liệu sheet để xuất PDF.", "error");
-                return;
-            }
-
-            // Kiểm tra thư viện pdfMake
-            if (typeof pdfMake === "undefined") {
-                exportReportPDFFallbackPrint(targetSheets, includeCriteria);
-                return;
-            }
-
+        function saveApiKeySettings() {
+            const keyVal = document.getElementById("input-gemini-apikey").value.trim();
+            const modelVal = document.getElementById("select-gemini-model").value;
             try {
-                const nowStr = new Date().toLocaleString("vi-VN");
-                const content = [];
+                if (keyVal) localStorage.setItem(API_KEY_STORAGE, keyVal);
+                else localStorage.removeItem(API_KEY_STORAGE);
+                localStorage.setItem(MODEL_STORAGE, modelVal);
+            } catch (_) {}
 
-                // Tiêu đề chính báo cáo
-                content.push(
-                    { text: "BÁO CÁO ĐÁNH GIÁ & PHÂN LOẠI NHÓM CÔNG VIỆC KPI", style: "docTitle" },
-                    {
-                        text: `Nguồn dữ liệu: ${appState.fileName}   |   Ngày xuất: ${nowStr}   |   Phạm vi: ${scope === "ALL" ? `Toàn bộ (${targetSheets.length} sheet)` : `Sheet ${targetSheets[0].name}`}`,
-                        style: "docSubtitle"
-                    }
-                );
-
-                // Bảng 1: Bảng tiêu chí nhóm công việc (tùy chọn)
-                if (includeCriteria) {
-                    content.push({ text: "I. CĂN CỨ TIÊU CHÍ PHÂN LOẠI NHÓM CÔNG VIỆC", style: "sectionTitle" });
-                    const criteriaBody = [
-                        [
-                            { text: "Mã nhóm", style: "tableHeader", alignment: "center" },
-                            { text: "Tên nhóm", style: "tableHeader", alignment: "center" },
-                            { text: "Điểm tối đa", style: "tableHeader", alignment: "center" },
-                            { text: "Mô tả tiêu chí đánh giá", style: "tableHeader" }
-                        ],
-                        ...appState.criteria.map(c => {
-                            const col = getPdfGroupColor(c.code);
-                            return [
-                                { text: c.code, bold: true, alignment: "center", fillColor: col.fillColor, color: col.color, fontSize: 8.5 },
-                                { text: c.name, alignment: "center", fontSize: 8.5 },
-                                { text: String(c.points), bold: true, alignment: "center", fontSize: 8.5 },
-                                { text: c.description, fontSize: 8 }
-                            ];
-                        })
-                    ];
-                    content.push({
-                        table: {
-                            headerRows: 1,
-                            dontBreakRows: true,
-                            widths: [55, 65, 65, "*"],
-                            body: criteriaBody
-                        },
-                        layout: {
-                            hLineWidth: () => 0.5,
-                            vLineWidth: () => 0.5,
-                            hLineColor: () => "#cbd5e1",
-                            vLineColor: () => "#cbd5e1",
-                            paddingLeft: () => 5,
-                            paddingRight: () => 5,
-                            paddingTop: () => 4,
-                            paddingBottom: () => 4
-                        },
-                        margin: [0, 0, 0, 12]
-                    });
-                }
-
-                // Bảng 2: Bảng tổng hợp thống kê phân bố theo từng sheet
-                content.push({ text: includeCriteria ? "II. TỔNG HỢP THỐNG KÊ PHÂN LOẠI THEO SHEET" : "I. TỔNG HỢP THỐNG KÊ PHÂN LOẠI THEO SHEET", style: "sectionTitle" });
-                let sumTotal = 0, sumDone = 0, sumN4 = 0, sumN3 = 0, sumN2 = 0, sumN1 = 0;
-
-                const statsBody = [
-                    [
-                        { text: "Sheet / Vị trí", style: "tableHeader" },
-                        { text: "Tổng việc", style: "tableHeader", alignment: "center" },
-                        { text: "Đã đánh giá", style: "tableHeader", alignment: "center" },
-                        { text: "Chưa đánh giá", style: "tableHeader", alignment: "center" },
-                        { text: "N4 (200đ)", style: "tableHeader", alignment: "center" },
-                        { text: "N3 (150đ)", style: "tableHeader", alignment: "center" },
-                        { text: "N2 (120đ)", style: "tableHeader", alignment: "center" },
-                        { text: "N1 (100đ)", style: "tableHeader", alignment: "center" },
-                        { text: "Hoàn thành", style: "tableHeader", alignment: "center" }
-                    ]
-                ];
-
-                targetSheets.forEach(s => {
-                    const total = s.tasks.length;
-                    const done = s.tasks.filter(t => !!t.group).length;
-                    const missing = total - done;
-                    const n4 = s.tasks.filter(t => t.group === "N4").length;
-                    const n3 = s.tasks.filter(t => t.group === "N3").length;
-                    const n2 = s.tasks.filter(t => t.group === "N2").length;
-                    const n1 = s.tasks.filter(t => t.group === "N1").length;
-                    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-
-                    sumTotal += total; sumDone += done; sumN4 += n4; sumN3 += n3; sumN2 += n2; sumN1 += n1;
-
-                    statsBody.push([
-                        { text: s.name, bold: true, fontSize: 8.5 },
-                        { text: String(total), alignment: "center", fontSize: 8.5 },
-                        { text: String(done), alignment: "center", fontSize: 8.5, color: "#059669", bold: true },
-                        { text: String(missing), alignment: "center", fontSize: 8.5, color: missing > 0 ? "#d97706" : "#64748b" },
-                        { text: String(n4), alignment: "center", fontSize: 8.5 },
-                        { text: String(n3), alignment: "center", fontSize: 8.5 },
-                        { text: String(n2), alignment: "center", fontSize: 8.5 },
-                        { text: String(n1), alignment: "center", fontSize: 8.5 },
-                        { text: `${pct}%`, alignment: "center", fontSize: 8.5, bold: true }
-                    ]);
-                });
-
-                if (targetSheets.length > 1) {
-                    const totalPct = sumTotal > 0 ? Math.round((sumDone / sumTotal) * 100) : 0;
-                    statsBody.push([
-                        { text: "TỔNG CỘNG", bold: true, fontSize: 8.5, fillColor: "#f1f5f9" },
-                        { text: String(sumTotal), alignment: "center", bold: true, fontSize: 8.5, fillColor: "#f1f5f9" },
-                        { text: String(sumDone), alignment: "center", bold: true, fontSize: 8.5, color: "#059669", fillColor: "#f1f5f9" },
-                        { text: String(sumTotal - sumDone), alignment: "center", bold: true, fontSize: 8.5, fillColor: "#f1f5f9" },
-                        { text: String(sumN4), alignment: "center", bold: true, fontSize: 8.5, fillColor: "#f1f5f9" },
-                        { text: String(sumN3), alignment: "center", bold: true, fontSize: 8.5, fillColor: "#f1f5f9" },
-                        { text: String(sumN2), alignment: "center", bold: true, fontSize: 8.5, fillColor: "#f1f5f9" },
-                        { text: String(sumN1), alignment: "center", bold: true, fontSize: 8.5, fillColor: "#f1f5f9" },
-                        { text: `${totalPct}%`, alignment: "center", bold: true, fontSize: 8.5, fillColor: "#f1f5f9" }
-                    ]);
-                }
-
-                content.push({
-                    table: {
-                        headerRows: 1,
-                        dontBreakRows: true,
-                        widths: ["*", 52, 62, 68, 52, 52, 52, 52, 60],
-                        body: statsBody
-                    },
-                    layout: {
-                        hLineWidth: () => 0.5,
-                        vLineWidth: () => 0.5,
-                        hLineColor: () => "#cbd5e1",
-                        vLineColor: () => "#cbd5e1",
-                        paddingLeft: () => 5,
-                        paddingRight: () => 5,
-                        paddingTop: () => 4,
-                        paddingBottom: () => 4
-                    },
-                    margin: [0, 0, 0, 14]
-                });
-
-                // Bảng 3: Chi tiết từng đầu việc theo từng Sheet
-                content.push({
-                    text: includeCriteria ? "III. BẢNG CHI TIẾT ĐÁNH GIÁ & LÝ DO PHÂN LOẠI CỦA AI" : "II. BẢNG CHI TIẾT ĐÁNH GIÁ & LÝ DO PHÂN LOẠI CỦA AI",
-                    style: "sectionTitle"
-                });
-
-                targetSheets.forEach((sheet, sIdx) => {
-                    const doneCount = sheet.tasks.filter(t => !!t.group).length;
-                    content.push({
-                        text: `${sIdx + 1}. Sheet: ${sheet.name} (${doneCount}/${sheet.tasks.length} đầu việc đã phân loại)`,
-                        style: "sheetHeading",
-                        pageBreak: sIdx > 0 ? "before" : undefined
-                    });
-
-                    const detailBody = [
-                        [
-                            { text: "TT", style: "tableHeader", alignment: "center" },
-                            { text: "Tên sản phẩm / công việc", style: "tableHeader" },
-                            { text: "Trục CV", style: "tableHeader", alignment: "center" },
-                            { text: "Nhóm", style: "tableHeader", alignment: "center" },
-                            { text: "Tin cậy", style: "tableHeader", alignment: "center" },
-                            { text: "Lý do AI phân tích căn cứ theo tiêu chí", style: "tableHeader" }
-                        ]
-                    ];
-
-                    sheet.tasks.forEach(t => {
-                        const grpColor = getPdfGroupColor(t.group);
-                        detailBody.push([
-                            { text: String(t.tt || ""), alignment: "center", fontSize: 8, color: "#475569" },
-                            { text: t.name || "", fontSize: 8.2 },
-                            { text: t.axis || "—", alignment: "center", fontSize: 7.8, color: "#475569" },
-                            {
-                                text: t.group || "Chưa có",
-                                alignment: "center",
-                                bold: true,
-                                fontSize: 8.2,
-                                fillColor: grpColor.fillColor,
-                                color: grpColor.color
-                            },
-                            { text: t.confidence || "—", alignment: "center", fontSize: 7.8, color: "#334155" },
-                            { text: t.reason || "Chưa có phân tích AI", fontSize: 8, color: t.reason ? "#1e293b" : "#94a3b8", italics: !t.reason }
-                        ]);
-                    });
-
-                    content.push({
-                        table: {
-                            headerRows: 1,
-                            dontBreakRows: true,
-                            widths: [26, "*", 56, 46, 52, 230],
-                            body: detailBody
-                        },
-                        layout: {
-                            hLineWidth: () => 0.5,
-                            vLineWidth: () => 0.5,
-                            hLineColor: () => "#cbd5e1",
-                            vLineColor: () => "#cbd5e1",
-                            fillColor: (rowIndex) => (rowIndex > 0 && rowIndex % 2 === 0 ? "#f8fafc" : null),
-                            paddingLeft: () => 5,
-                            paddingRight: () => 5,
-                            paddingTop: () => 4,
-                            paddingBottom: () => 4
-                        },
-                        margin: [0, 0, 0, 12]
-                    });
-                });
-
-                const docDefinition = {
-                    pageSize: "A4",
-                    pageOrientation: "landscape",
-                    pageMargins: [28, 32, 28, 34],
-                    defaultStyle: {
-                        font: "Roboto",
-                        fontSize: 8.5,
-                        color: "#1e293b",
-                        lineHeight: 1.25
-                    },
-                    styles: {
-                        docTitle: { fontSize: 14, bold: true, color: "#0f172a", alignment: "center", margin: [0, 0, 0, 4] },
-                        docSubtitle: { fontSize: 8.5, color: "#475569", alignment: "center", margin: [0, 0, 0, 12] },
-                        sectionTitle: { fontSize: 10, bold: true, color: "#1d4ed8", margin: [0, 4, 0, 6] },
-                        sheetHeading: { fontSize: 9.5, bold: true, color: "#0f172a", margin: [0, 4, 0, 5] },
-                        tableHeader: { bold: true, fontSize: 8.2, color: "#ffffff", fillColor: "#1e3a8a" }
-                    },
-                    footer: function (currentPage, pageCount) {
-                        return {
-                            columns: [
-                                { text: "Trợ lý AI Đánh giá & Phân loại Nhóm Công việc KPI", fontSize: 7.5, color: "#64748b", margin: [28, 8, 0, 0] },
-                                { text: `Trang ${currentPage} / ${pageCount}`, fontSize: 7.5, color: "#64748b", alignment: "right", margin: [0, 8, 28, 0] }
-                            ]
-                        };
-                    },
-                    content
-                };
-
-                const safeSheetPart = scope === "ALL" ? "TOAN_BO" : normalizeText(targetSheets[0].name).replace(/[^a-z0-9]+/g, "_").toUpperCase();
-                const fileName = `BAO_CAO_AI_KPI_${safeSheetPart}.pdf`;
-                pdfMake.createPdf(docDefinition).download(fileName);
-                showToast(`Đang tải xuống file PDF bảng biểu: ${fileName}`, "success");
-            } catch (err) {
-                console.error(err);
-                showToast("Lỗi khi tạo PDF: " + err.message, "error");
-            }
+            updateApiKeyStatusUI();
+            closeApiKeyModal();
+            showToast(keyVal ? "Đã lưu Gemini API Key! Bạn có thể chạy AI ngay bây giờ." : "Đã lưu mô hình AI (dùng chế độ mặc định).", "success");
         }
 
-        function exportReportPDFFallbackPrint(targetSheets, includeCriteria) {
-            const win = window.open("", "_blank");
-            if (!win) {
-                showToast("Trình duyệt đang chặn cửa sổ bật lên, không thể mở bản in PDF.", "error");
-                return;
-            }
-            const tablesHtml = targetSheets.map(s => `
-                <h3 style="margin:16px 0 6px;font-size:13px;">Sheet: ${escapeHtml(s.name)} (${s.tasks.length} đầu việc)</h3>
-                <table style="width:100%;border-collapse:collapse;font-size:11px;">
-                    <thead>
-                        <tr style="background:#1e3a8a;color:#fff;">
-                            <th style="border:1px solid #cbd5e1;padding:6px;width:36px;">TT</th>
-                            <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Tên sản phẩm / công việc</th>
-                            <th style="border:1px solid #cbd5e1;padding:6px;width:70px;">Trục</th>
-                            <th style="border:1px solid #cbd5e1;padding:6px;width:55px;">Nhóm</th>
-                            <th style="border:1px solid #cbd5e1;padding:6px;width:70px;">Tin cậy</th>
-                            <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;width:32%;">Lý do AI phân tích</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${s.tasks.map(t => `
-                            <tr>
-                                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${escapeHtml(t.tt)}</td>
-                                <td style="border:1px solid #cbd5e1;padding:5px;">${escapeHtml(t.name)}</td>
-                                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${escapeHtml(t.axis || "—")}</td>
-                                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;font-weight:bold;">${escapeHtml(t.group || "Chưa có")}</td>
-                                <td style="border:1px solid #cbd5e1;padding:5px;text-align:center;">${escapeHtml(t.confidence || "—")}</td>
-                                <td style="border:1px solid #cbd5e1;padding:5px;">${escapeHtml(t.reason || "")}</td>
-                            </tr>
-                        `).join("")}
-                    </tbody>
-                </table>
-            `).join("");
-
-            win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Báo cáo AI KPI</title>
-                <style>@page{size:A4 landscape;margin:12mm;}body{font-family:Inter,Arial,sans-serif;color:#0f172a;}</style></head>
-                <body><h2 style="text-align:center;margin-bottom:4px;">BÁO CÁO ĐÁNH GIÁ & PHÂN LOẠI NHÓM CÔNG VIỆC KPI</h2>${tablesHtml}</body></html>`);
-            win.document.close();
-            win.focus();
-            win.print();
+        function clearApiKeySettings() {
+            try {
+                localStorage.removeItem(API_KEY_STORAGE);
+            } catch (_) {}
+            document.getElementById("input-gemini-apikey").value = "";
+            updateApiKeyStatusUI();
+            showToast("Đã xóa Gemini API Key khỏi trình duyệt.", "info");
         }
 
-        // =========================================================================
-        // 6. MODAL TIÊU CHÍ & TIỆN ÍCH GIAO DIỆN
-        // =========================================================================
         function openCriteriaModal() {
             const body = document.getElementById("criteria-modal-body");
             body.innerHTML = appState.criteria.map((c, idx) => {
